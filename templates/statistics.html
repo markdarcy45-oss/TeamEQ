@@ -439,21 +439,6 @@
             </div>
         </div>
     </div>
-    <!-- HIGHLIGHT: CURRENT HOT STREAK -->
-    {% if stats.hot_streak %}
-    <div class="highlight-box">
-        <div class="highlight-title">🔥 Current Hot Streak</div>
-        <div class="highlight-content">
-            <strong>{{ stats.hot_streak.player }}</strong> is on fire with
-            <strong>{{ stats.hot_streak.streak }}</strong> consecutive wins! {% if stats.hot_streak.streak >= 5 %}
-            <span style="margin-left: 10px">🌟 LEGENDARY!</span>
-            {% elif stats.hot_streak.streak >= 3 %}
-            <span style="margin-left: 10px">✨ Unstoppable!</span>
-            {% endif %}
-        </div>
-    </div>
-    {% endif %}
-
     <!-- STREAKS & RECORDS -->
     <h2 class="section-title">🔥 Streaks & Records</h2>
     <div class="stats-grid">
@@ -494,44 +479,142 @@
         </div>
     </div>
 
-    <!-- WIN RATE RANKINGS -->
-    <h2 class="section-title">📈 Win Rate Rankings</h2>
-    <div class="table-container">
+    <!-- HIGHLIGHT: CURRENT HOT STREAK -->
+    {% if stats.hot_streak %}
+    <div class="highlight-box">
+        <div class="highlight-title">🔥 Current Hot Streak</div>
+        <div class="highlight-content">
+            <strong>{{ stats.hot_streak.player }}</strong> is on fire with
+            <strong>{{ stats.hot_streak.streak }}</strong> consecutive wins! {% if stats.hot_streak.streak >= 5 %}
+            <span style="margin-left: 10px">🌟 LEGENDARY!</span>
+            {% elif stats.hot_streak.streak >= 3 %}
+            <span style="margin-left: 10px">✨ Unstoppable!</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- PPG RANKINGS HERO -->
+    {% if rankings %}
+    <div class="table-container" style="margin-bottom:30px;">
+        <div style="display:flex; align-items:center; justify-content:space-between;
+                    padding:14px 20px; border-bottom:1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <h2 style="margin:0; font-size:1.1rem; font-weight:700; color:#1e293b;">
+                    🏆 Player Rankings
+                </h2>
+                <span style="font-size:0.75rem; font-weight:600; letter-spacing:0.06em;
+                             text-transform:uppercase; color:var(--success);
+                             background:#dcfce7; padding:3px 10px; border-radius:20px;">
+                    Season
+                </span>
+            </div>
+            <span style="font-size:0.8rem; color:var(--text-muted);">
+                GW {{ stats.total_matches }}
+            </span>
+        </div>
         <table class="analytics-table">
             <thead>
                 <tr>
-                    <th style="width: 60px">Rank</th>
+                    <th style="width:48px; text-align:center;">Rank</th>
                     <th>Player</th>
-                    <th style="width: 80px; text-align: center">Played</th>
-                    <th style="width: 80px; text-align: center">Wins</th>
-                    <th style="width: 120px; text-align: center">Win Rate</th>
-                    <th style="width: 200px">Performance</th>
+                    <th style="width:120px; text-align:center;">Form</th>
+                    <th style="width:48px; text-align:center;">MP</th>
+                    <th style="width:48px; text-align:center;">W</th>
+                    <th style="width:48px; text-align:center;">D</th>
+                    <th style="width:48px; text-align:center;">L</th>
+                    <th style="width:48px; text-align:center;">Pts</th>
+                    <th style="width:70px; text-align:center;">Win%</th>
+                    <th style="width:72px; text-align:center;">PPG</th>
                 </tr>
             </thead>
             <tbody>
-                {% for player in stats.win_rates %}
-                <tr>
-                    <td>
-                        <span class="rank-badge rank-{{ loop.index if loop.index <= 3 else 'default' }}">
-                            {{ loop.index }}
+                <!-- ELIGIBLE PLAYERS -->
+                {% for r in rankings if r['status'] == 'Eligible' %}
+                {% set ri = loop.index %}
+                <tr {% if ri == 1 %}style="background:#fffbeb;"
+                    {% elif ri == 2 %}style="background:#f9fafb;"
+                    {% elif ri == 3 %}style="background:#fff7ed;"{% endif %}>
+                    <td style="text-align:center;">
+                        <span class="rank-badge rank-{{ ri if ri <= 3 else 'default' }}">
+                            {{ ri }}
                         </span>
                     </td>
-                    <td style="font-weight: 600">{{ player.name }}</td>
-                    <td style="text-align: center">{{ player.games_played }}</td>
-                    <td style="text-align: center; color: var(--success); font-weight: 600">{{ player.wins }}</td>
-                    <td style="text-align: center; font-weight: 700; color: var(--primary)">
-                        {{ "%.1f"|format(player.win_rate) }}%
+                    <td style="font-weight:600;">{{ r['player'] or '—' }}</td>
+                    <td style="text-align:center;">
+                        {% if r['form'] %}
+                        {% for ch in r['form'] %}
+                        {% if ch == 'W' %}<span style="color:#166534; font-weight:700; font-size:0.75rem; margin:0 1px;">W</span>
+                        {% elif ch == 'D' %}<span style="color:#92400e; font-weight:700; font-size:0.75rem; margin:0 1px;">D</span>
+                        {% else %}<span style="color:#991b1b; font-weight:700; font-size:0.75rem; margin:0 1px;">L</span>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}—{% endif %}
                     </td>
-                    <td>
-                        <div class="percentage-bar">
-                            <div class="percentage-fill" style="width: {{ player.win_rate }}%"></div>
-                        </div>
+                    <td style="text-align:center;">{{ r['mp'] or 0 }}</td>
+                    <td style="text-align:center; color:var(--success); font-weight:600;">{{ r['wins'] or 0 }}</td>
+                    <td style="text-align:center;">{{ r['draws'] or 0 }}</td>
+                    <td style="text-align:center; color:#dc2626;">{{ r['losses'] or 0 }}</td>
+                    <td style="text-align:center; font-weight:600;">{{ r['points'] or 0 }}</td>
+                    <td style="text-align:center; font-weight:600; color:var(--text-muted);">
+                        {% if r['mp'] %}{{ "%.0f"|format(r['wins'] / r['mp'] * 100) }}%{% else %}—{% endif %}
+                    </td>
+                    <td style="text-align:center; font-weight:700;
+                               {% if ri == 1 %}color:#d97706;{% elif ri == 2 %}color:#6b7280;{% elif ri == 3 %}color:#b45309;{% else %}color:var(--primary);{% endif %}">
+                        {% if r['mp'] %}{{ "%.3f"|format(r['points'] / r['mp']) }}{% else %}—{% endif %}
                     </td>
                 </tr>
                 {% endfor %}
+
+                <!-- PROVISIONAL SECTION -->
+                {% set provisional = rankings | selectattr('status', 'equalto', 'Provisional') | list %}
+                {% if provisional %}
+                <tr>
+                    <td colspan="9" style="padding:6px 15px; font-size:0.75rem;
+                                           color:var(--text-muted); background:#f8fafc;
+                                           font-style:italic;">
+                        Provisional — more appearances needed
+                    </td>
+                </tr>
+                {% for r in provisional %}
+                <tr style="opacity:0.55;">
+                    <td style="text-align:center;">
+                        <span class="rank-badge rank-default">—</span>
+                    </td>
+                    <td style="font-weight:600;">{{ r['player'] or '—' }}</td>
+                    <td style="text-align:center;">
+                        {% if r['form'] %}
+                        {% for ch in r['form'] %}
+                        {% if ch == 'W' %}<span style="color:#166534; font-weight:700; font-size:0.75rem; margin:0 1px;">W</span>
+                        {% elif ch == 'D' %}<span style="color:#92400e; font-weight:700; font-size:0.75rem; margin:0 1px;">D</span>
+                        {% else %}<span style="color:#991b1b; font-weight:700; font-size:0.75rem; margin:0 1px;">L</span>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td style="text-align:center;">{{ r['mp'] or 0 }}</td>
+                    <td style="text-align:center;">{{ r['wins'] or 0 }}</td>
+                    <td style="text-align:center;">{{ r['draws'] or 0 }}</td>
+                    <td style="text-align:center;">{{ r['losses'] or 0 }}</td>
+                    <td style="text-align:center;">
+                        {% if r['mp'] %}{{ "%.0f"|format(r['wins'] / r['mp'] * 100) }}%{% else %}—{% endif %}
+                    </td>
+                    <td style="text-align:center;">{% if r['ppg'] %}{{ "%.3f"|format(r['ppg']) }}{% else %}—{% endif %}</td>
+                </tr>
+                {% endfor %}
+                {% endif %}
             </tbody>
         </table>
+        <div style="padding:10px 20px; font-size:0.75rem; color:#94a3b8;
+                    border-top:1px solid var(--border); display:flex; align-items:center; gap:6px;">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/>
+                <path d="M6 5v3M6 3.5v.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+            Ranked by Points Per Game (W=1pt, D=0.5pt, L=0pt)
+        </div>
     </div>
+    {% endif %}
 
     <!-- BEST PAIRINGS -->
     <h2 class="section-title">🤝 Best Team Pairings</h2>
