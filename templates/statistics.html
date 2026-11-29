@@ -412,7 +412,7 @@
                 <span class="stat-title">Total Matches</span>
             </div>
             <div class="stat-value">{{ stats.total_matches }}</div>
-            <div class="stat-subtitle">Games played this season</div>
+            <div class="stat-subtitle">Games played</div>
         </div>
 
         <div class="stat-card">
@@ -503,11 +503,6 @@
                 <h2 style="margin:0; font-size:1.1rem; font-weight:700; color:#1e293b;">
                     🏆 Player Rankings
                 </h2>
-                <span style="font-size:0.75rem; font-weight:600; letter-spacing:0.06em;
-                             text-transform:uppercase; color:var(--success);
-                             background:#dcfce7; padding:3px 10px; border-radius:20px;">
-                    Season
-                </span>
             </div>
             <span style="font-size:0.8rem; color:var(--text-muted);">
                 GW {{ stats.total_matches }}
@@ -570,7 +565,7 @@
                 {% set provisional = rankings | selectattr('status', 'equalto', 'Provisional') | list %}
                 {% if provisional %}
                 <tr>
-                    <td colspan="9" style="padding:6px 15px; font-size:0.75rem;
+                    <td colspan="10" style="padding:6px 15px; font-size:0.75rem;
                                            color:var(--text-muted); background:#f8fafc;
                                            font-style:italic;">
                         Provisional — more appearances needed
@@ -596,6 +591,7 @@
                     <td style="text-align:center;">{{ r['wins'] or 0 }}</td>
                     <td style="text-align:center;">{{ r['draws'] or 0 }}</td>
                     <td style="text-align:center;">{{ r['losses'] or 0 }}</td>
+                    <td style="text-align:center; font-weight:600;">{{ r['points'] or 0 }}</td>
                     <td style="text-align:center;">
                         {% if r['mp'] %}{{ "%.0f"|format(r['wins'] / r['mp'] * 100) }}%{% else %}—{% endif %}
                     </td>
