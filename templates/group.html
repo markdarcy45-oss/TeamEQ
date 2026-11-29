@@ -28,7 +28,8 @@
                     {% for m in owner + other_admins + readonly %}
                     <tr style="border-bottom: 1px solid var(--border)">
                         <td style="padding: 12px; font-weight: 500">
-                            {{ m.username }} {% if m.username == current_user.username %}
+                            {{ m.username.split('@')[0] if '@' in m.username else m.username }}
+                            {% if m.username == current_user.username %}
                             <span style="font-size: 0.7rem; color: var(--primary); margin-left: 5px">(You)</span>
                             {% endif %}
                         </td>
@@ -244,7 +245,8 @@
         const newRole = currentRole === "Admin" ? "Read-only" : "Admin";
 
         // Confirmation dialog to prevent accidental changes
-        const confirmed = confirm(`Are you sure you want to change ${targetUsername} to ${newRole}?`);
+        const displayName = targetUsername.includes('@') ? targetUsername.split('@')[0] : targetUsername;
+        const confirmed = confirm(`Are you sure you want to change ${displayName} to ${newRole}?`);
         if (!confirmed) return;
 
         try {
