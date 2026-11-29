@@ -238,7 +238,7 @@
             {% if current_user.is_authenticated %}
             <div class="mobile-user-section">
                 <span style="color:#ccc; font-size:0.9rem;">
-                    {{ current_user.username }}
+                    {{ current_user.username.split('@')[0] if '@' in current_user.username else current_user.username }}
                     {% if current_user.is_admin %}
                         <span class="badge-admin">Admin</span>
                     {% else %}
@@ -259,7 +259,7 @@
         <div class="nav-right">
             {% if current_user.is_authenticated %}
             <span class="nav-username">
-                {{ current_user.username }} |
+                {{ current_user.username.split('@')[0] if '@' in current_user.username else current_user.username }} |
                 <a href="{{ url_for('delete_account_info') }}"
                    style="color:#dc2626; text-decoration:none;">Delete Account</a>
             </span>
