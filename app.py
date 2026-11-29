@@ -213,11 +213,11 @@ def login():
             conn.close()
 
             if len(memberships) == 1:
-                # Single Game User: Set the session and go straight to Players
+                # Single Game User: Set the session and go straight to Statistics
                 session["active_game_id"] = memberships[0]["game_id"]
-                return redirect(url_for("players_page_render"))
+                return redirect(url_for("statistics_page"))
             else:
-                # Multi-Game User: Go to Players to let them pick
+                # Multi-Game User: Go to Players to pick a game first
                 return redirect(url_for("players_page_render"))
 
         # IMPORTANT: Close connection and return something if login fails
@@ -232,8 +232,7 @@ def login():
 @app.route("/")
 @login_required
 def index():
-    # This ensures that entering the base URL "/" sends users to the Players hub
-    return redirect(url_for("players_page_render"))
+    return redirect(url_for("statistics_page"))
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -292,7 +291,7 @@ def register():
             # 4. Trigger the welcome message flag
             session["show_welcome"] = True
             session.modified = True
-            return redirect(url_for("players_page_render") + "?welcome=1")
+            return redirect(url_for("statistics_page"))
         finally:
             conn.close()
 
@@ -913,27 +912,38 @@ def results_page():
                     ),
                 )
             conn.commit()
+
+            # Snapshot current ranks into rank_history after results saved
+            try:
+                cur.execute("""
+                    SELECT player_id, ppg_rank,
+                           (SELECT MAX(match_date) FROM results WHERE game_id = ps.game_id)::date AS match_date
+                    FROM ppg_standings ps
+                    WHERE game_id = %s AND ppg_rank IS NOT NULL
+                """, (game_id,))
+                snapshot = cur.fetchall()
+                if snapshot:
+                    snap_date = snapshot[0]['match_date']
+                    for s in snapshot:
+                        cur.execute("""
+                            INSERT INTO rank_history (game_id, player_id, ppg_rank, match_date)
+                            VALUES (%s, %s, %s, %s)
+                            ON CONFLICT DO NOTHING
+                        """, (game_id, s['player_id'], s['ppg_rank'], snap_date))
+                    conn.commit()
+            except Exception as e:
+                app.logger.warning(f"rank_history snapshot failed: {e}")
+
             return jsonify({"ok": True})
         finally:
             conn.close()
 
-    # Handle GET (display page with standings)
+    # Handle GET
     game_id = session.get("active_game_id")
     if not game_id:
         return redirect(url_for("players_page_render"))
 
-    conn = get_db_connection()
-    cur = conn.cursor()
-    cur.execute(
-        """SELECT * FROM ppg_standings
-       WHERE game_id = %s
-       ORDER BY ppg_rank ASC NULLS LAST, ppg DESC""",
-        (game_id,),
-    )
-    rows = cur.fetchall()
-    conn.close()
-
-    return render_template("results_page.html", standings=rows)
+    return render_template("results_page.html")
     
 @app.route('/history')
 @login_required
@@ -1544,10 +1554,41 @@ def statistics_page():
             "fun_facts": fun_facts if fun_facts else None,
         }
 
+        # Fetch PPG rankings for hero section
+        cur.execute(
+            """SELECT * FROM ppg_standings
+               WHERE game_id = %s
+               ORDER BY ppg_rank ASC NULLS LAST, ppg DESC""",
+            (game_id,),
+        )
+        rankings = cur.fetchall()
+
+        # Fetch previous match day's ranks for movement indicators
+        prev_ranks = {}
+        try:
+            cur.execute("""
+                SELECT DISTINCT match_date FROM rank_history
+                WHERE game_id = %s
+                ORDER BY match_date DESC
+                LIMIT 1
+            """, (game_id,))
+            prev_date_row = cur.fetchone()
+            if prev_date_row:
+                cur.execute("""
+                    SELECT player_id, ppg_rank FROM rank_history
+                    WHERE game_id = %s AND match_date = %s
+                """, (game_id, prev_date_row['match_date']))
+                for row in cur.fetchall():
+                    prev_ranks[row['player_id']] = row['ppg_rank']
+        except Exception as e:
+            app.logger.warning(f"rank_history lookup failed: {e}")
+
         return render_template(
             "statistics.html",
             stats=stats if total_matches > 0 else None,
             game_name=game_name,
+            rankings=rankings,
+            prev_ranks=prev_ranks,
         )
 
     except Exception as e:
@@ -1555,12 +1596,11 @@ def statistics_page():
         import traceback
 
         traceback.print_exc()
-        return render_template("statistics.html", stats=None, game_name=game_name)
+        return render_template("statistics.html", stats=None, game_name=game_name, rankings=[], prev_ranks={})
 
     finally:
         if conn:
             conn.close()
-
 
 if __name__ == "__main__":
     # Get port from environment variable, default to 10000 for Render
