@@ -1,0 +1,728 @@
+{% extends "base.html" %} {% block title %}Statistics{% endblock %} {% block content %}
+<style>
+    .analytics-container {
+        padding: 25px;
+        background: var(--bg);
+        min-height: 100vh;
+    }
+
+    .analytics-header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding: 20px;
+        background: white;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+    }
+
+    .analytics-header h1 {
+        margin: 0 0 10px 0;
+        font-size: 2rem;
+        color: #1e293b;
+    }
+
+    .analytics-header p {
+        color: var(--text-muted);
+        margin: 0;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px;
+        transition:
+            transform 0.2s,
+            box-shadow 0.2s;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat-card-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+
+    .stat-icon {
+        font-size: 2rem;
+        line-height: 1;
+    }
+
+    .stat-title {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 5px;
+    }
+
+    .stat-subtitle {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+    }
+
+    .stat-player {
+        font-weight: 600;
+        color: var(--primary);
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        margin: 30px 0 20px 0;
+        color: #1e293b;
+        border-left: 4px solid var(--primary);
+        padding-left: 15px;
+    }
+
+    .table-container {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        margin-bottom: 30px;
+    }
+
+    .analytics-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .analytics-table thead {
+        background: #f8fafc;
+    }
+
+    .analytics-table th {
+        padding: 15px;
+        text-align: left;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-muted);
+        font-weight: 600;
+    }
+
+    .analytics-table td {
+        padding: 15px;
+        border-top: 1px solid #f1f5f9;
+    }
+
+    .analytics-table tbody tr:hover {
+        background: #f8fafc;
+    }
+
+    .rank-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        font-weight: 700;
+        font-size: 0.9rem;
+    }
+
+    .rank-1 {
+        background: linear-gradient(135deg, #ffd700, #ffed4e);
+        color: #92400e;
+        box-shadow: 0 2px 8px rgba(255, 215, 0, 0.3);
+    }
+
+    .rank-2 {
+        background: linear-gradient(135deg, #c0c0c0, #e8e8e8);
+        color: #475569;
+        box-shadow: 0 2px 8px rgba(192, 192, 192, 0.3);
+    }
+
+    .rank-3 {
+        background: linear-gradient(135deg, #cd7f32, #e9a76f);
+        color: #78350f;
+        box-shadow: 0 2px 8px rgba(205, 127, 50, 0.3);
+    }
+
+    .rank-default {
+        background: #e2e8f0;
+        color: #64748b;
+    }
+
+    .percentage-bar {
+        width: 100%;
+        height: 8px;
+        background: #e2e8f0;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-top: 5px;
+    }
+
+    .percentage-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--primary), #3b82f6);
+        transition: width 0.3s ease;
+    }
+
+    .team-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .team-orange {
+        background: #fed7aa;
+        color: #9a3412;
+    }
+
+    .team-yellow {
+        background: #fef08a;
+        color: #713f12;
+    }
+
+    .streak-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-weight: 600;
+    }
+
+    .streak-fire {
+        color: #dc2626;
+    }
+
+    .streak-ice {
+        color: #0ea5e9;
+    }
+
+    .duo-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+        background: #f8fafc;
+        border-radius: 8px;
+        margin-bottom: 8px;
+    }
+
+    .duo-players {
+        flex: 1;
+        font-weight: 600;
+        color: #1e293b;
+    }
+
+    .duo-stats {
+        display: flex;
+        gap: 15px;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+    }
+
+    .highlight-box {
+        background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+        border: 2px solid #0ea5e9;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+
+    .highlight-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #0c4a6e;
+        margin-bottom: 10px;
+    }
+
+    .highlight-content {
+        font-size: 1rem;
+        color: #0c4a6e;
+    }
+
+    .no-data {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--text-muted);
+    }
+
+    .no-data-icon {
+        font-size: 4rem;
+        margin-bottom: 20px;
+        opacity: 0.3;
+    }
+
+    @media (max-width: 768px) {
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* ============================================================
+       MOBILE-FIRST RESPONSIVE — items 1, 2, 3
+       1. Stack panels vertically
+       2. Horizontal scroll on tables
+       3. Larger tap targets (min 44px)
+       ============================================================ */
+    @media (max-width: 768px) {
+
+        /* --- Item 1: Stack panels --- */
+        .dashboard-wrapper,
+        .panel-grid {
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .selection-panel {
+            width: 100% !important;
+        }
+
+        .page-container {
+            padding: 12px;
+        }
+
+        /* --- Item 2: Horizontal scroll on tables --- */
+        .table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .dashboard-table,
+        .dashboard-table thead,
+        .dashboard-table tbody,
+        .dashboard-table th,
+        .dashboard-table td,
+        .dashboard-table tr {
+            white-space: nowrap;
+        }
+
+        /* --- Item 3: Tap targets --- */
+        .btn {
+            min-height: 44px;
+            padding: 10px 18px;
+            font-size: 1rem;
+        }
+
+        .modern-input,
+        select.modern-input {
+            min-height: 44px;
+            font-size: 1rem;
+            padding: 10px 12px;
+        }
+
+        .player-item {
+            min-height: 44px;
+            padding: 10px 12px;
+        }
+
+        .player-item label {
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+
+        .tab-btn {
+            min-height: 44px;
+            padding: 12px;
+            font-size: 1rem;
+        }
+
+        .btn-action {
+            min-height: 44px;
+            padding: 10px 16px;
+        }
+
+        .text-btn {
+            min-height: 44px;
+            padding: 10px 16px;
+        }
+
+        /* Teams page: stack team cards vertically */
+        .teams-display {
+            grid-template-columns: 1fr;
+        }
+
+        /* Teams page: full-width swap controls */
+        .swap-controls {
+            flex-wrap: wrap;
+        }
+
+        .swap-controls select {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        /* Points select in results table */
+        .points-select {
+            min-height: 44px;
+            font-size: 1rem;
+        }
+
+        /* Meta row on results page */
+        .meta-row {
+            flex-wrap: wrap;
+        }
+
+        .meta-row .btn {
+            flex: 1;
+        }
+
+        /* Form actions on results page */
+        .form-actions {
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        /* Player list height reduced on mobile to leave room for keyboard */
+        .player-list-container {
+            height: 220px;
+        }
+    }
+
+</style>
+
+<div class="analytics-container">
+	<div class="analytics-header">
+        <h1>🏆 {{ game_name }}</h1>
+        <p>Performance insights and statistical deep dive</p>
+    </div>
+
+    {% if stats %}
+
+    <!-- KEY STATS OVERVIEW -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <span class="stat-icon">🎮</span>
+                <span class="stat-title">Total Matches</span>
+            </div>
+            <div class="stat-value">{{ stats.total_matches }}</div>
+            <div class="stat-subtitle">Games played</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <span class="stat-icon">👥</span>
+                <span class="stat-title">Active Players</span>
+            </div>
+            <div class="stat-value">{{ stats.active_players }}</div>
+            <div class="stat-subtitle">Players with 1+ matches</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <span class="stat-icon">🎯</span>
+                <span class="stat-title">Most Active</span>
+            </div>
+            <div class="stat-value">{{ stats.most_active_player.games }}</div>
+            <div class="stat-subtitle">
+                {% if stats.most_active_player.tied_players|length > 1 %}
+                <span class="stat-player">{{ stats.most_active_player.tied_players|join(' & ') }}</span>
+                {% else %}
+                <span class="stat-player">{{ stats.most_active_player.name }}</span>
+                {% endif %} games played
+            </div>
+        </div>
+    </div>
+    <!-- STREAKS & RECORDS -->
+    <h2 class="section-title">🔥 Streaks & Records</h2>
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <span class="stat-icon">🏃</span>
+                <span class="stat-title">Longest Game Streak</span>
+            </div>
+            <div class="stat-value">{{ stats.longest_game_streak.streak }}</div>
+            <div class="stat-subtitle">
+                <span class="stat-player">{{ stats.longest_game_streak.player }}</span>
+                <br>Consecutive matches played
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <span class="stat-icon">🏆</span>
+                <span class="stat-title">Longest Win Streak</span>
+            </div>
+            <div class="stat-value">{{ stats.longest_win_streak.streak }}</div>
+            <div class="stat-subtitle">
+                <span class="stat-player">{{ stats.longest_win_streak.player }}</span>
+                <br>Consecutive wins
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <span class="stat-icon">❄️</span>
+                <span class="stat-title">Longest Dry Spell</span>
+            </div>
+            <div class="stat-value">{{ stats.longest_losing_streak.streak }}</div>
+            <div class="stat-subtitle">
+                <span class="stat-player">{{ stats.longest_losing_streak.player }}</span>
+                <br>Games without a win
+            </div>
+        </div>
+    </div>
+
+    <!-- HIGHLIGHT: CURRENT HOT STREAK -->
+    {% if stats.hot_streak %}
+    <div class="highlight-box">
+        <div class="highlight-title">🔥 Current Hot Streak</div>
+        <div class="highlight-content">
+            <strong>{{ stats.hot_streak.player }}</strong> is on fire with
+            <strong>{{ stats.hot_streak.streak }}</strong> consecutive wins! {% if stats.hot_streak.streak >= 5 %}
+            <span style="margin-left: 10px">🌟 LEGENDARY!</span>
+            {% elif stats.hot_streak.streak >= 3 %}
+            <span style="margin-left: 10px">✨ Unstoppable!</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- PPG RANKINGS HERO -->
+    {% if rankings %}
+    <div class="table-container" style="margin-bottom:30px;">
+        <div style="display:flex; align-items:center; justify-content:space-between;
+                    padding:14px 20px; border-bottom:1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <h2 style="margin:0; font-size:1.1rem; font-weight:700; color:#1e293b;">
+                    🏆 Player Rankings
+                </h2>
+            </div>
+            <span style="font-size:0.8rem; color:var(--text-muted);">
+                GW {{ stats.total_matches }}
+            </span>
+        </div>
+        <table class="analytics-table">
+            <thead>
+                <tr>
+                    <th style="width:48px; text-align:center;">Rank</th>
+                    <th>Player</th>
+                    <th style="width:120px; text-align:center;">Form</th>
+                    <th style="width:48px; text-align:center;">MP</th>
+                    <th style="width:48px; text-align:center;">W</th>
+                    <th style="width:48px; text-align:center;">D</th>
+                    <th style="width:48px; text-align:center;">L</th>
+                    <th style="width:48px; text-align:center;">Pts</th>
+                    <th style="width:70px; text-align:center;">Win%</th>
+                    <th style="width:72px; text-align:center;">PPG</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- ELIGIBLE PLAYERS -->
+                {% for r in rankings if r['status'] == 'Eligible' %}
+                {% set ri = loop.index %}
+                <tr {% if ri == 1 %}style="background:#fffbeb;"
+                    {% elif ri == 2 %}style="background:#f9fafb;"
+                    {% elif ri == 3 %}style="background:#fff7ed;"{% endif %}>
+                    <td style="text-align:center;">
+                        <span class="rank-badge rank-{{ ri if ri <= 3 else 'default' }}">
+                            {{ ri }}
+                        </span>
+                    </td>
+                    <td style="font-weight:600;">{{ r['player'] or '—' }}</td>
+                    <td style="text-align:center;">
+                        {% if r['form'] %}
+                        {% for ch in r['form'] %}
+                        {% if ch == 'W' %}<span style="color:#166534; font-weight:700; font-size:0.75rem; margin:0 1px;">W</span>
+                        {% elif ch == 'D' %}<span style="color:#92400e; font-weight:700; font-size:0.75rem; margin:0 1px;">D</span>
+                        {% else %}<span style="color:#991b1b; font-weight:700; font-size:0.75rem; margin:0 1px;">L</span>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td style="text-align:center;">{{ r['mp'] or 0 }}</td>
+                    <td style="text-align:center; color:var(--success); font-weight:600;">{{ r['wins'] or 0 }}</td>
+                    <td style="text-align:center;">{{ r['draws'] or 0 }}</td>
+                    <td style="text-align:center; color:#dc2626;">{{ r['losses'] or 0 }}</td>
+                    <td style="text-align:center; font-weight:600;">{{ r['points'] or 0 }}</td>
+                    <td style="text-align:center; font-weight:600; color:var(--text-muted);">
+                        {% if r['mp'] %}{{ "%.0f"|format(r['wins'] / r['mp'] * 100) }}%{% else %}—{% endif %}
+                    </td>
+                    <td style="text-align:center; font-weight:700;
+                               {% if ri == 1 %}color:#d97706;{% elif ri == 2 %}color:#6b7280;{% elif ri == 3 %}color:#b45309;{% else %}color:var(--primary);{% endif %}">
+                        {% if r['mp'] %}{{ "%.3f"|format(r['points'] / r['mp']) }}{% else %}—{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+
+                <!-- UNRANKED SECTION (Provisional + Inactive) -->
+                {% set unranked = rankings | selectattr('status', 'in', ['Provisional', 'Inactive']) | list %}
+                {% if unranked %}
+                <tr>
+                    <td colspan="10" style="padding:6px 15px; font-size:0.75rem;
+                                           color:var(--text-muted); background:#f8fafc;
+                                           font-style:italic;">
+                        Unranked — needs 5 games to qualify, or hasn't played in the last 5 weeks
+                    </td>
+                </tr>
+                {% for r in unranked %}
+                <tr style="opacity:0.55;">
+                    <td style="text-align:center;">
+                        <span class="rank-badge rank-default">—</span>
+                    </td>
+                    <td style="font-weight:600;">
+                        {{ r['player'] or '—' }}
+                        {% if r['status'] == 'Inactive' %}
+                        <span style="display:inline-block; margin-left:6px; font-size:0.65rem; font-weight:700;
+                                     padding:1px 7px; border-radius:20px; vertical-align:middle;
+                                     background:#fff7ed; color:#ea580c; border:1px solid #fed7aa;">Inactive</span>
+                        {% else %}
+                        <span style="display:inline-block; margin-left:6px; font-size:0.65rem; font-weight:700;
+                                     padding:1px 7px; border-radius:20px; vertical-align:middle;
+                                     background:#f1f5f9; color:#64748b; border:1px solid #e2e8f0;">{{ [5 - r['mp'], 1] | max }} more needed</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align:center;">
+                        {% if r['form'] %}
+                        {% for ch in r['form'] %}
+                        {% if ch == 'W' %}<span style="color:#166534; font-weight:700; font-size:0.75rem; margin:0 1px;">W</span>
+                        {% elif ch == 'D' %}<span style="color:#92400e; font-weight:700; font-size:0.75rem; margin:0 1px;">D</span>
+                        {% else %}<span style="color:#991b1b; font-weight:700; font-size:0.75rem; margin:0 1px;">L</span>
+                        {% endif %}
+                        {% endfor %}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td style="text-align:center;">{{ r['mp'] or 0 }}</td>
+                    <td style="text-align:center;">{{ r['wins'] or 0 }}</td>
+                    <td style="text-align:center;">{{ r['draws'] or 0 }}</td>
+                    <td style="text-align:center;">{{ r['losses'] or 0 }}</td>
+                    <td style="text-align:center; font-weight:600;">{{ r['points'] or 0 }}</td>
+                    <td style="text-align:center;">
+                        {% if r['mp'] %}{{ "%.0f"|format(r['wins'] / r['mp'] * 100) }}%{% else %}—{% endif %}
+                    </td>
+                    <td style="text-align:center;">{% if r['ppg'] %}{{ "%.3f"|format(r['ppg']) }}{% else %}—{% endif %}</td>
+                </tr>
+                {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+        <div style="padding:10px 20px; font-size:0.75rem; color:#94a3b8;
+                    border-top:1px solid var(--border); display:flex; align-items:center; gap:6px;">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/>
+                <path d="M6 5v3M6 3.5v.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+            Ranked by Points Per Game (W=1pt, D=0.5pt, L=0pt)
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- BEST PAIRINGS -->
+    <h2 class="section-title">🤝 Best Team Pairings</h2>
+    <div class="table-container">
+        <table class="analytics-table">
+            <thead>
+                <tr>
+                    <th style="width: 60px">Rank</th>
+                    <th>Duo</th>
+                    <th style="width: 100px; text-align: center">Games</th>
+                    <th style="width: 100px; text-align: center">Wins</th>
+                    <th style="width: 120px; text-align: center">Win Rate</th>
+                    <th style="width: 150px; text-align: center">Chemistry</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for duo in stats.best_pairings %}
+                <tr>
+                    <td>
+                        <span class="rank-badge rank-{{ loop.index if loop.index <= 3 else 'default' }}">
+                            {{ loop.index }}
+                        </span>
+                    </td>
+                    <td style="font-weight: 600">{{ duo.player1 }} & {{ duo.player2 }}</td>
+                    <td style="text-align: center">{{ duo.games_together }}</td>
+                    <td style="text-align: center; color: var(--success); font-weight: 600">
+                        {{ duo.wins_together }}
+                    </td>
+                    <td style="text-align: center; font-weight: 700; color: var(--primary)">
+                        {{ "%.1f"|format(duo.win_rate) }}%
+                    </td>
+                    <td style="text-align: center">
+                        {% if duo.win_rate >= 70 %}
+                        <span style="color: #16a34a; font-weight: 600">🔥 Dominant</span>
+                        {% elif duo.win_rate >= 55 %}
+                        <span style="color: #2563eb; font-weight: 600">✨ Strong</span>
+                        {% elif duo.win_rate >= 45 %}
+                        <span style="color: #64748b">⚖️ Balanced</span>
+                        {% else %}
+                        <span style="color: #dc2626">💔 Struggling</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- WORST PAIRINGS (for fun) -->
+    {% if stats.worst_pairings %}
+    <h2 class="section-title">💔 Challenging Pairings</h2>
+    <div class="table-container">
+        <table class="analytics-table">
+            <thead>
+                <tr>
+                    <th>Duo</th>
+                    <th style="width: 100px; text-align: center">Games</th>
+                    <th style="width: 100px; text-align: center">Wins</th>
+                    <th style="width: 120px; text-align: center">Win Rate</th>
+                    <th style="width: 200px">Note</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for duo in stats.worst_pairings %}
+                <tr>
+                    <td style="font-weight: 600">{{ duo.player1 }} & {{ duo.player2 }}</td>
+                    <td style="text-align: center">{{ duo.games_together }}</td>
+                    <td style="text-align: center">{{ duo.wins_together }}</td>
+                    <td style="text-align: center; font-weight: 700">{{ "%.1f"|format(duo.win_rate) }}%</td>
+                    <td style="color: var(--text-muted); font-style: italic">Maybe try different teammates? 🤔</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <!-- FUN FACTS -->
+    {% if stats.fun_facts %}
+    <h2 class="section-title">🎉 Fun Facts</h2>
+    <div class="stats-grid">
+        {% for fact in stats.fun_facts %}
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <span class="stat-icon">{{ fact.icon }}</span>
+                <span class="stat-title">{{ fact.title }}</span>
+            </div>
+            <div style="font-size: 1.1rem; color: #1e293b; margin-top: 10px">{{ fact.description }}</div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %} {% else %}
+    <!-- NO DATA STATE -->
+    <div class="table-container">
+        <div class="no-data">
+            <div class="no-data-icon">📊</div>
+            <h3>No Analytics Available Yet</h3>
+            <p>Play some matches to see your league statistics!</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+</div>
