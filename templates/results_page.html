@@ -1,0 +1,470 @@
+{% extends "base.html" %} {% block title %}Match Day Dashboard{% endblock %} {% block content %}
+<style>
+    .page-container {
+        padding: 25px;
+        background: var(--bg);
+        min-height: 100vh;
+    }
+
+    .dashboard-wrapper {
+        display: flex;
+        gap: 24px;
+        max-width: 1200px;
+        margin: 0 auto;
+        align-items: flex-start;
+    }
+
+    .panel {
+        background: #fff;
+        padding: 24px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        flex: 1;
+    }
+
+    .section-title {
+        margin-top: 0;
+        font-size: 1.2rem;
+        margin-bottom: 20px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 12px;
+    }
+
+    .dashboard-table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.95rem;
+    }
+
+    .dashboard-table th,
+    .dashboard-table td {
+        padding: 12px;
+        border-bottom: 1px solid #f1f5f9;
+        text-align: left;
+    }
+
+    .dashboard-table th {
+        background: #f8fafc;
+        color: var(--text-muted);
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .num {
+        text-align: center !important;
+    }
+
+    .player-name {
+        font-weight: 600;
+        color: #1e293b;
+    }
+
+    .modern-input {
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+    }
+
+    .points-display {
+        display: inline-block;
+        min-width: 36px;
+        padding: 6px 10px;
+        border-radius: 6px;
+        background: #f1f5f9;
+        color: #1e293b;
+        font-weight: 700;
+        font-size: 0.95rem;
+        text-align: center;
+    }
+
+    .meta-row {
+        display: flex;
+        gap: 12px;
+        margin: 15px 0;
+        align-items: center;
+    }
+
+    .form-actions {
+        margin-top: 20px;
+        padding-top: 15px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .btn {
+        padding: 10px 18px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: 0.2s;
+    }
+
+    .btn.primary {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn.success {
+        background: var(--success);
+        color: white;
+    }
+
+    .btn.secondary {
+        background: white;
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+    }
+
+    .btn:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .status-pill {
+        font-size: 0.85rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 20px;
+        background: #f1f5f9;
+    }
+
+    .placeholder {
+        color: var(--text-muted);
+        padding: 40px !important;
+        text-align: center;
+        font-style: italic;
+    }
+
+    .form-w {
+        color: #166534;
+        font-weight: 700;
+        font-size: 0.75rem;
+    }
+
+    .form-d {
+        color: #92400e;
+        font-weight: 700;
+        font-size: 0.75rem;
+    }
+
+    .form-l {
+        color: #991b1b;
+        font-weight: 700;
+        font-size: 0.75rem;
+    }
+
+    /* ============================================================
+       MOBILE-FIRST RESPONSIVE — items 1, 2, 3
+       1. Stack panels vertically
+       2. Horizontal scroll on tables
+       3. Larger tap targets (min 44px)
+       ============================================================ */
+    @media (max-width: 768px) {
+
+        /* --- Item 1: Stack panels --- */
+        .dashboard-wrapper,
+        .panel-grid {
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .selection-panel {
+            width: 100% !important;
+        }
+
+        .page-container {
+            padding: 12px;
+        }
+
+        /* --- Item 2: Horizontal scroll on tables --- */
+        .table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .dashboard-table,
+        .dashboard-table thead,
+        .dashboard-table tbody,
+        .dashboard-table th,
+        .dashboard-table td,
+        .dashboard-table tr {
+            white-space: nowrap;
+        }
+
+        /* --- Item 3: Tap targets --- */
+        .btn {
+            min-height: 44px;
+            padding: 10px 18px;
+            font-size: 1rem;
+        }
+
+        .modern-input,
+        select.modern-input {
+            min-height: 44px;
+            font-size: 1rem;
+            padding: 10px 12px;
+        }
+
+        .player-item {
+            min-height: 44px;
+            padding: 10px 12px;
+        }
+
+        .player-item label {
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+
+        .tab-btn {
+            min-height: 44px;
+            padding: 12px;
+            font-size: 1rem;
+        }
+
+        .btn-action {
+            min-height: 44px;
+            padding: 10px 16px;
+        }
+
+        .text-btn {
+            min-height: 44px;
+            padding: 10px 16px;
+        }
+
+        /* Teams page: stack team cards vertically */
+        .teams-display {
+            grid-template-columns: 1fr;
+        }
+
+        /* Teams page: full-width swap controls */
+        .swap-controls {
+            flex-wrap: wrap;
+        }
+
+        .swap-controls select {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        /* Points display in results table */
+        .points-display {
+            min-height: 44px;
+            line-height: 44px;
+            padding: 0 12px;
+            font-size: 1rem;
+        }
+
+        /* Meta row on results page */
+        .meta-row {
+            flex-wrap: wrap;
+        }
+
+        .meta-row .btn {
+            flex: 1;
+        }
+
+        /* Form actions on results page */
+        .form-actions {
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        /* Player list height reduced on mobile to leave room for keyboard */
+        .player-list-container {
+            height: 220px;
+        }
+    }
+
+</style>
+
+<div class="page-container">
+    <div class="dashboard-wrapper">
+
+        <!-- ===================== PANEL 1: SUBMIT RESULTS ===================== -->
+        <div class="panel">
+            <h2 class="section-title">Submit Match Results</h2>
+            <div id="errorMsg" style="color: var(--warning); margin-bottom: 10px; font-size: 0.9rem"></div>
+
+            <div class="meta-row">
+                <input id="gameDateInput" type="date" class="modern-input" />
+                {% if current_user.is_admin %}
+                <button id="loadTeamsBtn" class="btn secondary">Load Teams</button>
+                {% endif %}
+            </div>
+
+            <div id="resultBtns" style="display:none; margin-bottom:14px;">
+                <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;
+                            letter-spacing:0.05em; margin-bottom:8px;">Result</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button id="btnWin1" class="btn secondary">— Win</button>
+                    <button id="btnDraw"  class="btn secondary">Draw</button>
+                    <button id="btnWin2" class="btn secondary">— Win</button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="dashboard-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px">#</th>
+                            <th>Team</th>
+                            <th>Player</th>
+                            <th style="width: 80px">Points</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody">
+                        <tr>
+                            <td colspan="4" class="placeholder">Select date and load teams...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="form-actions">
+                <div id="pointsStatus" class="status-pill">Ready</div>
+                <button id="submitResultsBtn" class="btn success" disabled>Submit Results</button>
+            </div>
+        </div>
+
+
+    </div><!-- end dashboard-wrapper -->
+</div><!-- end page-container -->
+
+<script>
+    (function() {
+        const dateInput = document.getElementById("gameDateInput");
+        const loadBtn = document.getElementById("loadTeamsBtn");
+        const resultsBody = document.getElementById("resultsBody");
+        const submitBtn = document.getElementById("submitResultsBtn");
+        const statusText = document.getElementById("pointsStatus");
+        const resultBtns = document.getElementById("resultBtns");
+        const btnWin1 = document.getElementById("btnWin1");
+        const btnDraw = document.getElementById("btnDraw");
+        const btnWin2 = document.getElementById("btnWin2");
+
+        // Track which rows belong to which team (set during renderInputRows)
+        let teamRowMap = {}; // { teamIndex: [tr, tr, ...] }
+
+        dateInput.value = new Date().toISOString().split("T")[0];
+
+        async function loadTeams() {
+            const date = dateInput.value;
+            statusText.textContent = "Loading...";
+            try {
+                const resp = await fetch(`/get_locked_teams?date=${date}`);
+                const data = await resp.json();
+                if (!resp.ok || !data.teams || data.teams.length === 0) {
+                    resultsBody.innerHTML =
+                        '<tr><td colspan="4" class="placeholder">No locked teams for this date.</td></tr>';
+                    submitBtn.disabled = true;
+                    return;
+                }
+                renderInputRows(data.teams);
+            } catch (e) {
+                resultsBody.innerHTML =
+                    '<tr><td colspan="4" style="color:var(--warning)">Failed to load data.</td></tr>';
+            }
+        }
+
+        function renderInputRows(teams) {
+            resultsBody.innerHTML = "";
+            teamRowMap = {};
+            let i = 1;
+            const teamColors = ["#3b82f6", "#64748b"];
+
+            teams.forEach((team, idx) => {
+                const teamName = team.team_name || `Team ${idx + 1}`;
+                const color = teamColors[idx] || "#475569";
+                teamRowMap[idx] = [];
+
+                team.players.forEach((p) => {
+                    const tr = document.createElement("tr");
+                    tr.dataset.playerId = p.player_id || p.id;
+                    tr.dataset.teamIdx = idx;
+                    const name = p.name || p.Player || p.player || "Unknown";
+                    tr.innerHTML = `
+                <td>${i++}</td>
+                <td style="font-weight:bold; color:${color}">${teamName}</td>
+                <td class="player-name">${name}</td>
+                <td><span class="points-display">0</span></td>`;
+                    resultsBody.appendChild(tr);
+                    teamRowMap[idx].push(tr);
+                });
+            });
+
+            // Label and show result buttons using actual team names
+            const name0 = teams[0] ? (teams[0].team_name || "Team 1") : "Team 1";
+            const name1 = teams[1] ? (teams[1].team_name || "Team 2") : "Team 2";
+            btnWin1.textContent = `${name0} Win`;
+            btnWin2.textContent = `${name1} Win`;
+            resultBtns.style.display = "block";
+
+            validate();
+        }
+
+        function setPoints(win) {
+            // win = 0 (team 0 wins), 1 (team 1 wins), or "draw"
+            Array.from(resultsBody.querySelectorAll("tr")).forEach((tr) => {
+                const disp = tr.querySelector(".points-display");
+                if (!disp) return;
+                const idx = parseInt(tr.dataset.teamIdx);
+                if (win === "draw") {
+                    disp.textContent = "1";
+                } else {
+                    disp.textContent = idx === win ? "3" : "0";
+                }
+            });
+            validate();
+        }
+
+        btnWin1.onclick = () => setPoints(0);
+        btnDraw.onclick  = () => setPoints("draw");
+        btnWin2.onclick = () => setPoints(1);
+
+        function validate() {
+            const selects = Array.from(resultsBody.querySelectorAll(".points-display"));
+            const total = selects.reduce((sum, s) => sum + parseInt(s.textContent || "0"), 0);
+            const count = selects.length;
+            const allowed = count === 12 ? [12, 18] : count === 10 ? [10, 15] : [count];
+            const isOk = allowed.includes(total);
+            statusText.textContent = `Total Points: ${total}`;
+            statusText.style.background = isOk ? "#dcfce7" : "#fee2e2";
+            statusText.style.color = isOk ? "#166534" : "#991b1b";
+            submitBtn.disabled = !isOk;
+        }
+
+        submitBtn.onclick = async () => {
+            const payload = {
+                Date: dateInput.value,
+                results: Array.from(resultsBody.querySelectorAll("tr")).map((tr) => ({
+                    player_id: parseInt(tr.dataset.playerId),
+                    points: parseInt(tr.querySelector(".points-display").textContent || "0"),
+                })),
+            };
+            const resp = await fetch("/results", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload),
+            });
+            if (resp.ok) window.location.reload();
+            else alert("Submission failed.");
+        };
+
+        if (loadBtn) loadBtn.onclick = loadTeams;
+    })();
+</script>
+{% endblock %}

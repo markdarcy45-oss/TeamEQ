@@ -561,21 +561,35 @@
                 </tr>
                 {% endfor %}
 
+<<<<<<< HEAD
                 <!-- UNRANKED SECTION (Provisional + Inactive) -->
                 {% set unranked = rankings | selectattr('status', 'in', ['Provisional', 'Inactive']) | list %}
                 {% if unranked %}
+=======
+                <!-- PROVISIONAL SECTION -->
+                {% set provisional = rankings | selectattr('status', 'equalto', 'Provisional') | list %}
+                {% if provisional %}
+>>>>>>> 7dc46f7acf729af130ba13a8cddab70af37f29fc
                 <tr>
                     <td colspan="10" style="padding:6px 15px; font-size:0.75rem;
                                            color:var(--text-muted); background:#f8fafc;
                                            font-style:italic;">
+<<<<<<< HEAD
                         Unranked — needs 5 games to qualify, or hasn't played in the last 5 weeks
                     </td>
                 </tr>
                 {% for r in unranked %}
+=======
+                        Provisional — more appearances needed
+                    </td>
+                </tr>
+                {% for r in provisional %}
+>>>>>>> 7dc46f7acf729af130ba13a8cddab70af37f29fc
                 <tr style="opacity:0.55;">
                     <td style="text-align:center;">
                         <span class="rank-badge rank-default">—</span>
                     </td>
+<<<<<<< HEAD
                     <td style="font-weight:600;">
                         {{ r['player'] or '—' }}
                         {% if r['status'] == 'Inactive' %}
@@ -588,6 +602,9 @@
                                      background:#f1f5f9; color:#64748b; border:1px solid #e2e8f0;">{{ [5 - r['mp'], 1] | max }} more needed</span>
                         {% endif %}
                     </td>
+=======
+                    <td style="font-weight:600;">{{ r['player'] or '—' }}</td>
+>>>>>>> 7dc46f7acf729af130ba13a8cddab70af37f29fc
                     <td style="text-align:center;">
                         {% if r['form'] %}
                         {% for ch in r['form'] %}
@@ -725,4 +742,8 @@
     {% endif %}
 </div>
 {% endblock %}
+<<<<<<< HEAD
 </div>
+=======
+</div>
+>>>>>>> 7dc46f7acf729af130ba13a8cddab70af37f29fc

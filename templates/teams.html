@@ -1,0 +1,783 @@
+{% extends "base.html" %} {% block title %}Teams{% endblock %} {% block content %}
+<div class="page-container">
+    <div class="panel-grid">
+        <div class="panel selection-panel">
+            <h2 class="section-title">Availability</h2>
+
+            <div class="input-group">
+                <label for="gameDate">Game Date</label>
+                <input type="date" id="gameDate" class="modern-input" />
+            </div>
+
+            <div class="input-group">
+                <label for="numPlayers">Match Size</label>
+                <select id="numPlayers" class="modern-input">
+                    <option value="10">10 Players (5v5)</option>
+                    <option value="12">12 Players (6v6)</option>
+                </select>
+            </div>
+
+            <div class="selection-header">
+                <span id="selectedCounter" class="counter">Selected 0 / 10</span>
+                <div class="mini-actions">
+                    <button id="checkAll" class="text-btn">All</button>
+                    <button id="uncheckAll" class="text-btn">None</button>
+                </div>
+            </div>
+
+            <div class="player-list-container" id="playerList"></div>
+
+            <div class="action-footer">
+                <button id="generateBtn" class="btn primary full-width" disabled>Generate / Reshuffle</button>
+            </div>
+        </div>
+
+        <div class="panel teams-panel">
+            <h2 class="section-title">Matchup</h2>
+
+            <div class="teams-display">
+                <div class="team-card team-a">
+                    <div class="team-header">
+                        <input type="text" id="team1Name" class="team-name-input" placeholder="Team name..." required />
+                        <span id="team1Total" class="total-pill">0</span>
+                    </div>
+                    <ul id="team1List" class="team-roster"></ul>
+                </div>
+
+                <div class="team-card team-b">
+                    <div class="team-header">
+                        <input type="text" id="team2Name" class="team-name-input" placeholder="Team name..." required />
+                        <span id="team2Total" class="total-pill">0</span>
+                    </div>
+                    <ul id="team2List" class="team-roster"></ul>
+                </div>
+            </div>
+
+            <div class="balance-bar">Rank Difference: <strong id="rankDiff">0</strong></div>
+
+            <div class="control-card swap-card">
+                <h3>Manual Swap</h3>
+                <div class="swap-controls">
+                    <select id="swapA" class="modern-input">
+                        <opt<option value="">Team A Player</option>
+                    </select>
+                    <div class="swap-icon">⇌</div>
+                    <select id="swapB" class="modern-input">
+                        <option value="">Team B Player</option>
+                    </select>
+                    <button id="swapBtn" class="btn secondary" disabled>Swap</button>
+                </div>
+            </div>
+
+            {% if current_user.is_admin %}
+            <div class="control-card admin-card">
+                <h3>Admin Actions</h3>
+                <div class="admin-btns">
+                    <button id="lockBtn" class="btn success">Lock Teams</button>
+                    <button id="unlockBtn" class="btn warning" style="display: none">Unlock Teams</button>
+                </div>
+                <div id="lockMsg" class="lock-feedback"></div>
+            </div>
+            {% endif %}
+
+            <div class="control-card share-card">
+                <h3>Share</h3>
+                <button id="shareImgBtn" onclick="shareAsImage()" class="btn secondary full-width">📸 Save as Image</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script id="players-data" type="application/json">
+{{ players | tojson }}
+</script>
+
+<style>
+    .page-container {
+        padding: 20px;
+        background: #f8fafc;
+        min-height: 100vh;
+    }
+
+    .panel-grid {
+        display: flex;
+        gap: 24px;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .panel {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .selection-panel {
+        width: 340px;
+        flex-shrink: 0;
+    }
+
+    .teams-panel {
+        flex-grow: 1;
+    }
+
+    .section-title {
+        margin-top: 0;
+        font-size: 1.2rem;
+    }
+
+    .input-group {
+        margin-bottom: 15px;
+    }
+
+    .input-group label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .modern-input {
+        width: 100%;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+    }
+
+    .selection-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .text-btn {
+        background: #f1f5f9;
+        border: 1px solid var(--border);
+        color: #475569;
+        padding: 5px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.8rem;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .text-btn:hover {
+        background: #e2e8f0;
+        color: var(--primary);
+    }
+
+    .player-list-container {
+        border: 1px solid var(--border);
+        height: 350px;
+        overflow-y: auto;
+        border-radius: 6px;
+        margin-bottom: 15px;
+    }
+
+    .player-item {
+        display: flex;
+        align-items: center;
+        padding: 8px 12px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .player-item label {
+        flex: 1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+    }
+
+    .rank-pill {
+        font-size: 0.7rem;
+        background: #e2e8f0;
+        padding: 2px 6px;
+        border-radius: 10px;
+    }
+
+    .teams-display {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+    }
+
+    .team-card {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .team-header {
+        padding: 10px;
+        display: flex;
+        justify-content: space-between;
+        background: #f8fafc;
+    }
+
+    .team-name-input {
+        background: transparent;
+        border: none;
+        border-bottom: 2px solid #cbd5e1;
+        border-radius: 0;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #1e293b;
+        padding: 4px 2px;
+        outline: none;
+        flex: 1;
+        min-width: 0;
+        cursor: pointer;
+    }
+
+    .team-name-input:hover {
+        border-bottom-color: #94a3b8;
+    }
+
+    .team-name-input:focus {
+        border-bottom: 2px solid #f59e0b;
+        cursor: text;
+    }
+
+    .team-name-input::placeholder {
+        color: #94a3b8;
+        font-weight: 400;
+    }
+
+	.team-a .team-header {
+    border-bottom: 3px solid #f59e0b;
+	}
+	.team-b .team-header {
+    border-bottom: 3px solid #64748b;
+	}
+
+    .team-roster {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        min-height: 150px;
+    }
+
+    .team-roster li {
+        padding: 8px 12px;
+        border-bottom: 1px solid #f1f5f9;
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .total-pill {
+        font-weight: bold;
+    }
+
+    .balance-bar {
+        margin: 15px 0;
+        padding: 10px;
+        background: #f1f5f9;
+        border-radius: 6px;
+        text-align: center;
+    }
+
+    .control-card {
+        margin-top: 20px;
+        padding: 15px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #fafafa;
+    }
+
+    .control-card h3 {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        margin-top: 0;
+    }
+
+    .btn {
+        padding: 10px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+        display: inline-block;
+    }
+
+    .btn.primary {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn.success {
+        background: var(--success);
+        color: white;
+    }
+
+    .btn.warning {
+        background: var(--warning);
+        color: white;
+    }
+
+    .btn.secondary {
+        background: white;
+        border: 1px solid var(--border);
+    }
+
+    .full-width {
+        width: 100%;
+        display: block;
+    }
+
+    .swap-controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .lock-feedback {
+        margin-top: 10px;
+        font-size: 0.9rem;
+        font-weight: bold;
+    }
+
+    /* ============================================================
+       MOBILE — Teams page keeps side-by-side layout,
+       just tightens sizing for small screens
+       ============================================================ */
+    @media (max-width: 768px) {
+
+        .page-container {
+            padding: 10px;
+        }
+
+        /* Keep side by side — tighten gap and allow scroll */
+        .panel-grid {
+            flex-direction: row !important;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        /* Availability panel: narrower fixed width */
+        .selection-panel {
+            width: 170px !important;
+            flex-shrink: 0 !important;
+            padding: 12px !important;
+        }
+
+        /* Matchup panel: takes remaining space */
+        .teams-panel {
+            flex: 1 !important;
+            min-width: 0;
+            padding: 12px !important;
+        }
+
+        /* Tighten internal spacing */
+        .input-group {
+            margin-bottom: 10px;
+        }
+
+        .input-group label,
+        .section-title {
+            font-size: 0.85rem;
+        }
+
+        .selection-header {
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        /* Smaller player list height on mobile */
+        .player-list-container {
+            height: 200px;
+        }
+
+        .player-item {
+            padding: 6px 8px;
+            font-size: 0.85rem;
+        }
+
+        .rank-pill {
+            font-size: 0.65rem;
+            padding: 1px 4px;
+        }
+
+        /* Team cards stack vertically within matchup panel */
+        .teams-display {
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .team-name-input {
+            font-size: 0.95rem;
+        }
+
+        .team-roster li {
+            padding: 6px 8px;
+            font-size: 0.85rem;
+        }
+
+        /* Swap controls wrap on small screens */
+        .swap-controls {
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .swap-controls select {
+            flex: 1;
+            min-width: 80px;
+            font-size: 0.85rem;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 8px 10px;
+            font-size: 0.85rem;
+        }
+
+        .full-width {
+            margin-top: 10px;
+        }
+
+        .text-btn {
+            padding: 4px 8px;
+            font-size: 0.75rem;
+        }
+
+        .modern-input {
+            font-size: 0.85rem;
+            padding: 6px;
+        }
+
+        .balance-bar {
+            font-size: 0.8rem;
+            padding: 8px;
+        }
+
+        .control-card {
+            padding: 10px;
+            margin-top: 12px;
+        }
+
+        .control-card h3 {
+            font-size: 0.7rem;
+        }
+    }
+
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+                const dateInput = document.getElementById("gameDate");
+                const playerListEl = document.getElementById("playerList");
+                const numPlayersSel = document.getElementById("numPlayers");
+                const generateBtn = document.getElementById("generateBtn");
+                const lockBtn = document.getElementById("lockBtn");
+                const unlockBtn = document.getElementById("unlockBtn");
+                const lockMsg = document.getElementById("lockMsg");
+
+                let players = JSON.parse(document.getElementById("players-data").textContent || "[]");
+                window.currentTeam1 = [];
+                window.currentTeam2 = [];
+
+                // 1. CLEAN RENDER PLAYER LIST (SORTED)
+                function renderPlayerList() {
+                    players.sort((a, b) => (a.player || "").localeCompare(b.player || ""));
+                    playerListEl.innerHTML = players
+                        .map(
+                            (p) => `
+                    <div class="player-item">
+                        <label>
+                            <div style="display:flex; align-items:center;">
+                                <input type="checkbox" data-name="${p.player}" class="player-cb">
+                                <span style="margin-left:10px">${p.player}</span>
+                            </div>
+                            <span class="rank-pill">Rank ${p.rank}</span>
+                        </label>
+                    </div>
+                `
+                        )
+                        .join("");
+
+                    playerListEl.querySelectorAll(".player-cb").forEach((cb) => {
+                        cb.addEventListener("change", validateSelection);
+                    });
+                }
+
+                function validateSelection() {
+                    const selected = playerListEl.querySelectorAll("input:checked").length;
+                    const target = parseInt(numPlayersSel.value);
+                    document.getElementById("selectedCounter").textContent = `Selected ${selected} / ${target}`;
+                    generateBtn.disabled = !(selected === target && dateInput.value);
+                }
+
+                // 2. CLEAN RENDER TEAMS (SORTED)
+                function renderTeams(t1, t2, tot1, tot2, diff) {
+                    window.currentTeam1 = t1;
+                    window.currentTeam2 = t2;
+
+                    // Sort by Rank Ascending, then A-Z on ties
+                    const sortByRankAndName = (a, b) => {
+                        if (a.rank !== b.rank) return a.rank - b.rank;
+                        return (a.player || "").localeCompare(b.player || "");
+                    };
+
+                    const displayT1 = [...t1].sort(sortByRankAndName);
+                    const displayT2 = [...t2].sort(sortByRankAndName);
+
+                    document.getElementById("team1List").innerHTML = displayT1
+                        .map((p) => `<li><span>${p.player}</span><strong>${p.rank}</strong></li>`)
+                        .join("");
+                    document.getElementById("team2List").innerHTML = displayT2
+                        .map((p) => `<li><span>${p.player}</span><strong>${p.rank}</strong></li>`)
+                        .join("");
+
+                    document.getElementById("team1Total").textContent = tot1;
+                    document.getElementById("team2Total").textContent = tot2;
+                    document.getElementById("rankDiff").textContent = diff;
+
+                    document.getElementById("swapA").innerHTML = displayT1
+                        .map((p) => `<option value="${p.player}">${p.player}</option>`)
+                        .join("");
+                    document.getElementById("swapB").innerHTML = displayT2
+                        .map((p) => `<option value="${p.player}">${p.player}</option>`)
+                        .join("");
+                    document.getElementById("swapBtn").disabled = false;
+                }
+
+                // 3. UI CONTROLS & EVENTS
+                document.getElementById("checkAll").onclick = () => {
+                    playerListEl.querySelectorAll("input").forEach((i) => (i.checked = true));
+                    validateSelection();
+                };
+                document.getElementById("uncheckAll").onclick = () => {
+                    playerListEl.querySelectorAll("input").forEach((i) => (i.checked = false));
+                    validateSelection();
+                };
+
+                numPlayersSel.onchange = validateSelection;
+                dateInput.onchange = () => {
+                    validateSelection();
+                    checkLockStatus();
+                };
+
+                generateBtn.onclick = async () => {
+                    const selected = Array.from(playerListEl.querySelectorAll("input:checked")).map((cb) => cb.dataset.name);
+                    const resp = await fetch("/generate_teams", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            players: selected,
+                            date: dateInput.value
+                        }),
+                    });
+                    const data = await resp.json();
+                    renderTeams(data.team1, data.team2, data.total1, data.total2, data.difference);
+                };
+
+                function updateLockUI(isLocked) {
+                    if (!lockBtn) return;
+                    lockBtn.style.display = isLocked ? "none" : "inline-block";
+                    unlockBtn.style.display = isLocked ? "inline-block" : "none";
+                    generateBtn.style.display = isLocked ? "none" : "inline-block";
+                    lockMsg.textContent = isLocked ? "Teams are finalized." : "";
+                    lockMsg.style.color = "green";
+                }
+
+                async function checkLockStatus() {
+                    if (!dateInput.value) return;
+                    try {
+                        const resp = await fetch(`/check_lock?date=${dateInput.value}`);
+                        const data = await resp.json();
+                        updateLockUI(data.locked);
+                        if (data.locked && data.team1) {
+                            renderTeams(data.team1, data.team2, data.total1, data.total2, data.difference);
+                        }
+                    } catch (e) {
+                        console.warn("Check lock status unavailable");
+                    }
+                }
+
+                if (lockBtn) {
+                    lockBtn.onclick = async () => {
+                        const name1 = document.getElementById("team1Name").value.trim();
+                        const name2 = document.getElementById("team2Name").value.trim();
+                        if (!name1 || !name2) {
+                            alert("Both team names are mandatory.");
+                            return;
+                        }
+
+                        const payload = {
+                            date: dateInput.value,
+                            team1_name: name1,
+                            team2_name: name2,
+                            team1: window.currentTeam1.map((p) => ({
+                                player: p.player
+                            })),
+                            team2: window.currentTeam2.map((p) => ({
+                                player: p.player
+                            })),
+                        };
+                        const resp = await fetch("/lock_teams", {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify(payload),
+                        });
+                        if (resp.ok) updateLockUI(true);
+                    };
+                }
+
+                if (unlockBtn) {
+                    unlockBtn.onclick = async () => {
+                        const resp = await fetch("/unlock_teams", {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                Date: dateInput.value
+                            }),
+                        });
+                        if (resp.ok) updateLockUI(false);
+                    };
+                }
+
+                document.getElementById("swapBtn").onclick = async () => {
+                    const p1 = document.getElementById("swapA").value;
+                    const p2 = document.getElementById("swapB").value;
+                    const idx1 = window.currentTeam1.findIndex((p) => p.player === p1);
+                    const idx2 = window.currentTeam2.findIndex((p) => p.player === p2);
+                    const obj1 = window.currentTeam1[idx1];
+                    const obj2 = window.currentTeam2[idx2];
+                    window.currentTeam1[idx1] = obj2;
+                    window.currentTeam2[idx2] = obj1;
+
+                    const tot1 = window.currentTeam1.reduce((acc, p) => acc + (p.rank || 0), 0);
+                    const tot2 = window.currentTeam2.reduce((acc, p) => acc + (p.rank || 0), 0);
+                    renderTeams(window.currentTeam1, window.currentTeam2, tot1, tot2, Math.abs(tot1 - tot2));
+
+                    await fetch("/swap_locked_players", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            Date: dateInput.value,
+                            player1: p1,
+                            player2: p2
+                        }),
+                    });
+                };
+
+                // Image export
+                window.shareAsImage = async function() {
+                    const btn = document.getElementById("shareImgBtn");
+                    const name1 = document.getElementById("team1Name").value.trim() || "Team A";
+                    const name2 = document.getElementById("team2Name").value.trim() || "Team B";
+
+                    if (!window.currentTeam1.length) {
+                        alert("Generate teams first before saving.");
+                        return;
+                    }
+
+                    btn.textContent = "⏳ Saving...";
+                    btn.disabled = true;
+
+                    // Build a clean off-screen card to capture
+                    const card = document.createElement("div");
+                    card.style.cssText = `
+                        position: fixed; left: -9999px; top: 0;
+                        background: #fff; padding: 24px 28px 20px;
+                        font-family: system-ui, -apple-system, sans-serif;
+                        color: #1e293b; min-width: 480px; border-radius: 12px;
+                        box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+                    `;
+
+                    const sortedT1 = [...window.currentTeam1].sort((a,b) => (a.player||"").localeCompare(b.player||""));
+                    const sortedT2 = [...window.currentTeam2].sort((a,b) => (a.player||"").localeCompare(b.player||""));
+
+                    const teamHTML = (name, players, accent) => `
+                        <div style="flex:1; border:1px solid #e2e8f0; border-radius:8px; overflow:hidden;">
+                            <div style="padding:10px 14px; background:#f8fafc; border-bottom:3px solid ${accent}; font-weight:700; font-size:1.1rem;">
+                                ${name}
+                            </div>
+                            <ul style="list-style:none; margin:0; padding:0;">
+                                ${players.map(p => `
+                                    <li style="padding:8px 14px; border-bottom:1px solid #f1f5f9; font-size:0.95rem;">
+                                        ${p.player}
+                                    </li>`).join("")}
+                            </ul>
+                        </div>`;
+
+                    card.innerHTML = `
+                        <div style="font-size:0.75rem; font-weight:600; letter-spacing:0.08em; color:#64748b; text-transform:uppercase; margin-bottom:14px;">TeamEQ · Matchup</div>
+                        <div style="display:flex; gap:16px;">
+                            ${teamHTML(name1, sortedT1, "#f59e0b")}
+                            ${teamHTML(name2, sortedT2, "#64748b")}
+                        </div>`;
+
+                    document.body.appendChild(card);
+
+                    try {
+                        const canvas = await html2canvas(card, { scale: 2, backgroundColor: "#ffffff" });
+                        const dataUrl = canvas.toDataURL("image/png");
+                        document.body.removeChild(card);
+
+                        // Show in modal overlay
+                        const overlay = document.createElement("div");
+                        overlay.style.cssText = `
+                            position: fixed; inset: 0; z-index: 9999;
+                            background: rgba(0,0,0,0.75);
+                            display: flex; flex-direction: column;
+                            align-items: center; justify-content: center;
+                            padding: 20px;
+                        `;
+                        overlay.innerHTML = `
+                            <p style="color:#fff; font-size:0.85rem; margin:0 0 12px; opacity:0.8;">
+                                📸 Screenshot this image to share
+                            </p>
+                            <img src="${dataUrl}" style="max-width:100%; max-height:80vh; border-radius:10px; box-shadow:0 8px 32px rgba(0,0,0,0.5);" />
+                            <button style="margin-top:16px; padding:10px 28px; background:#fff; border:none; border-radius:8px; font-weight:700; font-size:0.95rem; cursor:pointer;">
+                                Close
+                            </button>
+                        `;
+                        overlay.querySelector("button").onclick = () => document.body.removeChild(overlay);
+                        overlay.addEventListener("click", e => { if (e.target === overlay) document.body.removeChild(overlay); });
+                        document.body.appendChild(overlay);
+                    } catch(e) {
+                        document.body.contains(card) && document.body.removeChild(card);
+                    } finally {
+                        btn.textContent = "📸 Save as Image";
+                        btn.disabled = false;
+                    }
+                };
+
+                // Initialize
+                renderPlayerList();
+                dateInput.value = new Date().toISOString().split("T")[0];
+                checkLockStatus();
+
+                // Pre-populate team names from most recent locked game
+                (async () => {
+                    try {
+                        const resp = await fetch("/get_last_team_names");
+                        if (!resp.ok) return;
+                        const data = await resp.json();
+                        if (data.names && data.names.length === 2) {
+                            document.getElementById("team1Name").value = data.names[0];
+                            document.getElementById("team2Name").value = data.names[1];
+                        }
+                    } catch (e) {
+                        // Non-critical — silently ignore if endpoint unavailable
+                    }
+                })();
+
+    }); // end DOMContentLoaded
+</script>
+{% endblock %}
