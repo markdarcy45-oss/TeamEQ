@@ -1570,7 +1570,7 @@ def statistics_page():
                 SELECT DISTINCT match_date FROM rank_history
                 WHERE game_id = %s
                 ORDER BY match_date DESC
-                LIMIT 1
+                LIMIT 1 OFFSET 1
             """, (game_id,))
             prev_date_row = cur.fetchone()
             if prev_date_row:
