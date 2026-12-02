@@ -504,14 +504,30 @@
                     🏆 Player Rankings
                 </h2>
             </div>
-            <span style="font-size:0.8rem; color:var(--text-muted);">
-                GW {{ stats.total_matches }}
-            </span>
+            <div style="display:flex; align-items:center; gap:12px;">
+                <button id="shareRankingsBtn" onclick="shareRankings()"
+                        style="display:flex; align-items:center; gap:5px; padding:5px 12px;
+                               background:#f1f5f9; border:1px solid #e2e8f0; border-radius:8px;
+                               font-size:0.78rem; font-weight:600; color:#475569; cursor:pointer;">
+                    🏟️ Podium
+                </button>
+                <span style="font-size:0.8rem; color:var(--text-muted);">
+                    GW {{ stats.total_matches }}
+                </span>
+            </div>
         </div>
+
+        <!-- Embed rankings data for share card -->
+        <script>
+        window._rankingsData = {{ rankings | tojson }};
+        window._gameWeek = {{ stats.total_matches }};
+        window._gameName = {{ game_name | tojson }};
+        </script>
         <table class="analytics-table">
             <thead>
                 <tr>
                     <th style="width:48px; text-align:center;">Rank</th>
+                    <th style="width:28px; text-align:center;"></th>
                     <th>Player</th>
                     <th style="width:120px; text-align:center;">Form</th>
                     <th style="width:48px; text-align:center;">MP</th>
@@ -534,6 +550,20 @@
                         <span class="rank-badge rank-{{ ri if ri <= 3 else 'default' }}">
                             {{ ri }}
                         </span>
+                    </td>
+                    <td style="text-align:center; font-size:0.8rem; white-space:nowrap;">
+                        {% if prev_ranks and r['player_id'] in prev_ranks %}
+                            {% set prev = prev_ranks[r['player_id']] %}
+                            {% if prev > ri %}
+                                <span style="color:#16a34a; font-weight:700;">↑{{ prev - ri }}</span>
+                            {% elif prev < ri %}
+                                <span style="color:#dc2626; font-weight:700;">↓{{ ri - prev }}</span>
+                            {% else %}
+                                <span style="color:#94a3b8; font-weight:600;">—</span>
+                            {% endif %}
+                        {% else %}
+                            <span style="color:#94a3b8; font-weight:600;">—</span>
+                        {% endif %}
                     </td>
                     <td style="font-weight:600;">{{ r['player'] or '—' }}</td>
                     <td style="text-align:center;">
@@ -565,10 +595,10 @@
                 {% set unranked = rankings | selectattr('status', 'in', ['Provisional', 'Inactive']) | list %}
                 {% if unranked %}
                 <tr>
-                    <td colspan="10" style="padding:6px 15px; font-size:0.75rem;
+                    <td colspan="11" style="padding:6px 15px; font-size:0.75rem;
                                            color:var(--text-muted); background:#f8fafc;
                                            font-style:italic;">
-                        Unranked — needs 5 games to qualify, or hasn't played in the last 5 weeksa
+                        Unranked
                     </td>
                 </tr>
                 {% for r in unranked %}
@@ -576,6 +606,7 @@
                     <td style="text-align:center;">
                         <span class="rank-badge rank-default">—</span>
                     </td>
+                    <td></td>
                     <td style="font-weight:600;">
                         {{ r['player'] or '—' }}
                         {% if r['status'] == 'Inactive' %}
@@ -724,5 +755,112 @@
     </div>
     {% endif %}
 </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+window.shareRankings = async function() {
+    const btn = document.getElementById('shareRankingsBtn');
+    const eligible = (window._rankingsData || []).filter(r => r.status === 'Eligible');
+    if (!eligible.length) { alert('No rankings to share yet.'); return; }
+
+    btn.textContent = '⏳ Building...';
+    btn.disabled = true;
+
+    const top3 = eligible.slice(0, 3);
+    const gw = window._gameWeek || '';
+    const gameName = window._gameName || 'TeamEQ';
+
+    // Podium order: 2nd, 1st, 3rd
+    const podiumOrder = [top3[1], top3[0], top3[2]].filter(Boolean);
+    const podiumHeights = { 0: 90, 1: 124, 2: 68 };
+    const podiumColors = { 0: '#94a3b8', 1: '#f59e0b', 2: '#b45309' };
+    const rankLabels = { 0: '2', 1: '1', 2: '3' };
+
+    const formHtml = (form) => {
+        if (!form) return '—';
+        return [...form].slice(-5).map(ch => {
+            const c = ch === 'W' ? '#166534' : ch === 'D' ? '#92400e' : '#991b1b';
+            return `<span style="color:${c};font-weight:700;font-size:13px;margin:0 2px;">${ch}</span>`;
+        }).join('');
+    };
+
+    const initials = (name) => (name || '?')[0].toUpperCase();
+    const avatarColors = ['#3b82f6','#8b5cf6','#ec4899','#10b981','#f59e0b','#06b6d4','#ef4444','#6366f1'];
+    const colorFor = (name) => avatarColors[(name || '').charCodeAt(0) % avatarColors.length];
+
+    const card = document.createElement('div');
+    card.style.cssText = `
+        position:fixed; left:-9999px; top:0;
+        width:520px; background:#f8fafc;
+        font-family:'Inter',system-ui,sans-serif; border-radius:16px; overflow:hidden;
+        padding-bottom:28px;
+    `;
+
+    card.innerHTML = `
+        <!-- Header -->
+        <div style="background:#1e293b;padding:20px 28px;">
+            <div style="font-size:20px;font-weight:700;color:#fff;">🏆 ${gameName}</div>
+            <div style="font-size:13px;color:#94a3b8;margin-top:3px;">Player Rankings · GW ${gw}</div>
+        </div>
+
+        <!-- Podium -->
+        <div style="background:#fff;padding:36px 40px 0;">
+            <div style="display:flex;align-items:flex-end;justify-content:center;gap:16px;">
+                ${podiumOrder.map((p, i) => p ? `
+                <div style="display:flex;flex-direction:column;align-items:center;width:140px;">
+                    <div style="width:64px;height:64px;border-radius:50%;background:${colorFor(p.player)};
+                                display:flex;align-items:center;justify-content:center;
+                                font-size:26px;font-weight:700;color:#fff;margin-bottom:8px;">
+                        ${initials(p.player)}
+                    </div>
+                    <div style="font-size:15px;font-weight:700;color:#1e293b;margin-bottom:5px;text-align:center;">
+                        ${p.player || '—'}
+                    </div>
+                    <div style="margin-bottom:10px;">
+                        ${formHtml(p.form)}
+                    </div>
+                    <div style="width:100%;height:${podiumHeights[i]}px;background:${podiumColors[i]};
+                                border-radius:8px 8px 0 0;display:flex;align-items:center;
+                                justify-content:center;">
+                        <span style="font-size:28px;font-weight:800;color:#fff;">${rankLabels[i]}</span>
+                    </div>
+                </div>
+                ` : '').join('')}
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div style="text-align:center;padding-top:18px;font-size:11px;color:#94a3b8;letter-spacing:0.05em;">TeamEQ</div>
+    `;
+
+    document.body.appendChild(card);
+
+    try {
+        const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#f8fafc', useCORS: true });
+        const dataUrl = canvas.toDataURL('image/png');
+        document.body.removeChild(card);
+
+        const overlay = document.createElement('div');
+        overlay.style.cssText = `position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.78);
+            display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;`;
+        overlay.innerHTML = `
+            <p style="color:#fff;font-size:0.85rem;margin:0 0 12px;opacity:0.8;">📸 Screenshot to share</p>
+            <img src="${dataUrl}" style="max-width:100%;max-height:82vh;border-radius:12px;
+                                        box-shadow:0 8px 32px rgba(0,0,0,0.5);" />
+            <button style="margin-top:16px;padding:10px 28px;background:#fff;border:none;
+                           border-radius:8px;font-weight:700;font-size:0.95rem;cursor:pointer;">
+                Close
+            </button>`;
+        overlay.querySelector('button').onclick = () => document.body.removeChild(overlay);
+        overlay.addEventListener('click', e => { if (e.target === overlay) document.body.removeChild(overlay); });
+        document.body.appendChild(overlay);
+    } catch(e) {
+        if (document.body.contains(card)) document.body.removeChild(card);
+        alert('Could not generate image. Please try again.');
+    } finally {
+        btn.textContent = '🏟️ Podium';
+        btn.disabled = false;
+    }
+};
+</script>
 {% endblock %}
-</div>
