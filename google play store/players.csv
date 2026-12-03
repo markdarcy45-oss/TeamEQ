@@ -1,0 +1,21 @@
+id,name,game_id,created_at,active,user_id,,,,,
+1,Alan,1,2025-11-19 21:40:35+00,1,NULL,,Player A,update players set name='Player A' where id='1';,,update players set name='Alan' where id='1';
+2,Barry,1,2025-11-19 21:40:35+00,1,NULL,,Player B,update players set name='Player B' where id='2';,,update players set name='Barry' where id='2';
+3,👑 Birthday King Bermo 🎂,1,2025-11-19 21:40:35+00,1,NULL,,Player C,update players set name='Player C' where id='3';,,update players set name='👑 Birthday King Bermo 🎂' where id='3';
+4,Brian,1,2025-11-19 21:40:35+00,1,NULL,,Player D,update players set name='Player D' where id='4';,,update players set name='Brian' where id='4';
+5,DArcy,1,2025-11-19 21:40:35+00,1,NULL,,Player E,update players set name='Player E' where id='5';,,update players set name='DArcy' where id='5';
+6,Declan,1,2025-11-19 21:40:35+00,1,NULL,,Player F,update players set name='Player F' where id='6';,,update players set name='Declan' where id='6';
+7,Ez,1,2025-11-19 21:40:35+00,1,NULL,,Player G,update players set name='Player G' where id='7';,,update players set name='Ez' where id='7';
+8,Gav,1,2025-11-19 21:40:35+00,1,NULL,,Player H,update players set name='Player H' where id='8';,,update players set name='Gav' where id='8';
+9,Greg,1,2025-11-19 21:40:35+00,1,NULL,,Player I,update players set name='Player I' where id='9';,,update players set name='Greg' where id='9';
+10,Hanno,1,2025-11-19 21:40:35+00,1,NULL,,Player J,update players set name='Player J' where id='10';,,update players set name='Hanno' where id='10';
+11,Jonny,1,2025-11-19 21:40:35+00,1,NULL,,Player K,update players set name='Player K' where id='11';,,update players set name='Jonny' where id='11';
+12,Lars,1,2025-11-19 21:40:35+00,1,NULL,,Player L,update players set name='Player L' where id='12';,,update players set name='Lars' where id='12';
+13,Mark,1,2025-11-19 21:40:35+00,1,NULL,,Player M,update players set name='Player M' where id='13';,,update players set name='Mark' where id='13';
+14,Mick,1,2025-11-19 21:40:35+00,1,NULL,,Player N,update players set name='Player N' where id='14';,,update players set name='Mick' where id='14';
+15,Niall,1,2025-11-19 21:40:35+00,1,NULL,,Player O,update players set name='Player O' where id='15';,,update players set name='Niall' where id='15';
+16,Paddy,1,2025-11-19 21:40:35+00,1,NULL,,Player P,update players set name='Player P' where id='16';,,update players set name='Paddy' where id='16';
+17,Quinner,1,2025-11-19 21:40:35+00,1,NULL,,Player Q,update players set name='Player Q' where id='17';,,update players set name='Quinner' where id='17';
+18,Fran,1,2025-11-25 16:55:41+00,1,NULL,,Player R,update players set name='Player R' where id='18';,,update players set name='Fran' where id='18';
+40,Ivan,1,2025-12-18 16:27:35.123263+00,1,NULL,,Player S,update players set name='Player S' where id='40';,,update players set name='Ivan' where id='40';
+1150,Evin,1,2026-02-03 16:28:49.790736+00,1,NULL,,Player T,update players set name='Player T' where id='1150';,,update players set name='Evin' where id='1150';

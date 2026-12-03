@@ -598,7 +598,11 @@
                     <td colspan="11" style="padding:6px 15px; font-size:0.75rem;
                                            color:var(--text-muted); background:#f8fafc;
                                            font-style:italic;">
+<<<<<<< HEAD
                         Unranked
+=======
+                        Unranked — needs 5 games to qualify, or hasn't played in the last 5 weeksa
+>>>>>>> 2f6a81effc3feff99966421e8597e2de6125afe0
                     </td>
                 </tr>
                 {% for r in unranked %}
@@ -606,7 +610,10 @@
                     <td style="text-align:center;">
                         <span class="rank-badge rank-default">—</span>
                     </td>
+<<<<<<< HEAD
                     <td></td>
+=======
+>>>>>>> 2f6a81effc3feff99966421e8597e2de6125afe0
                     <td style="font-weight:600;">
                         {{ r['player'] or '—' }}
                         {% if r['status'] == 'Inactive' %}
@@ -755,6 +762,7 @@
     </div>
     {% endif %}
 </div>
+<<<<<<< HEAD
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
@@ -864,3 +872,7 @@ window.shareRankings = async function() {
 };
 </script>
 {% endblock %}
+=======
+{% endblock %}
+</div>
+>>>>>>> 2f6a81effc3feff99966421e8597e2de6125afe0

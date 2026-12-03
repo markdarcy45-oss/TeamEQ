@@ -1,0 +1,4 @@
+#Thu Jul 30 14:28:18 IST 2026
+base.0=C\:\\Users\\markd\\OneDrive\\Desktop\\TeamEQ\\app\\build\\intermediates\\dex\\release\\minifyReleaseWithR8\\classes.dex
+renamed.0=classes.dex
+path.0=classes.dex
