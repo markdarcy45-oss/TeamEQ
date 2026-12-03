@@ -1,3 +1,23 @@
-.env
+# Android build outputs
+app/build/
+
+# Local info and docs (keep off GitHub)
+app info/
+
+# Android signing key (never commit this)
+android.keystore
+*.keystore
+*.jks
+
+# Python
 __pycache__/
 *.pyc
+*.pyo
+.env
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
