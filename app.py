@@ -164,13 +164,6 @@ def favicon():
 # 1. AUTHENTICATION ROUTES
 # =================================================================
 
-@app.before_request
-def redirect_https():
-    # Skip HTTPS redirect for assetlinks — Google's crawler won't follow redirects
-    if request.path == '/.well-known/assetlinks.json':
-        return None
-    # Your existing HTTPS redirect logic (if any) goes here
-
 @app.route('/.well-known/assetlinks.json')
 def serve_assetlinks():
     return jsonify([{
@@ -898,7 +891,11 @@ def results_page():
                 cur.execute(
                     "SELECT game_id FROM players WHERE id = %s", (res["player_id"],)
                 )
-                game_id = cur.fetchone()["game_id"] if cur.rowcount > 0 else 1
+                player_row = cur.fetchone()
+                if not player_row:
+                    app.logger.warning(f"Player id {res['player_id']} not found — skipping")
+                    continue
+                game_id = player_row["game_id"]
                 cur.execute(
                     """INSERT INTO results (match_date, game_id, player_id, points, submitted_by)
                        VALUES (%s, %s, %s, %s, %s) ON CONFLICT (player_id, match_date) 
@@ -912,6 +909,7 @@ def results_page():
                     ),
                 )
             conn.commit()
+            cache.delete(f"stats_{game_id}")
 
             # Snapshot current ranks into rank_history after results saved
             try:
