@@ -163,6 +163,21 @@
         color: #64748b;
     }
 
+    .ppg-info {
+        display: inline-block;
+        margin-left: 3px;
+        font-size: 0.65rem;
+        color: #cbd5e1;
+        cursor: default;
+        vertical-align: middle;
+        font-style: normal;
+        font-weight: 400;
+    }
+
+    .ppg-info:hover {
+        color: #94a3b8;
+    }
+
     .percentage-bar {
         width: 100%;
         height: 8px;
@@ -536,7 +551,10 @@
                     <th style="width:48px; text-align:center;">L</th>
                     <th style="width:48px; text-align:center;">Pts</th>
                     <th style="width:70px; text-align:center;">Win%</th>
-                    <th style="width:72px; text-align:center;">PPG</th>
+                    <th style="width:72px; text-align:center;">
+                        PPG
+                        <span class="ppg-info" title="Ranked by Points Per Game. Ties broken by: most wins, then most matches played.">ℹ</span>
+                    </th>
                 </tr>
             </thead>
             <tbody>
