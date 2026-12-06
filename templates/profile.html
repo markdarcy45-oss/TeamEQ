@@ -1,0 +1,614 @@
+{% extends "base.html" %}
+
+{% block title %}{{ selected_player.name if selected_player else 'Player Profile' }} · {{ game_name }}{% endblock %}
+
+{% block head %}
+<style>
+/* ── Profile page tokens ───────────────────────────────────────── */
+.profile-wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ── Selector ───────────────────────────────────────────────────── */
+.profile-selector-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.profile-selector-row label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-muted, #6b7280);
+  white-space: nowrap;
+}
+.profile-selector-row select {
+  flex: 1;
+  max-width: 280px;
+  padding: 8px 32px 8px 10px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  background-color: var(--input-bg, #f9fafb);
+  color: var(--text-color, #111827);
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%236b7280' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  cursor: pointer;
+}
+.profile-selector-row select:focus {
+  outline: 2px solid #22c55e;
+  outline-offset: 1px;
+}
+
+/* ── Hero strip ─────────────────────────────────────────────────── */
+.profile-hero {
+  background: linear-gradient(135deg, #1e6b3a 0%, #2d8a4e 100%);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.profile-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -.01em;
+  flex-shrink: 0;
+}
+.profile-name-block { flex: 1; min-width: 120px; }
+.profile-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.1;
+}
+.profile-status {
+  font-size: 11px;
+  color: rgba(255,255,255,.65);
+  margin-top: 3px;
+}
+.profile-hero-stats {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.profile-hero-stat { text-align: center; }
+.profile-hero-stat-val {
+  font-size: 22px;
+  font-weight: 800;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.profile-hero-stat-lbl {
+  font-size: 10px;
+  color: rgba(255,255,255,.6);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-top: 3px;
+}
+
+/* Rank pill */
+.rank-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255,255,255,.15);
+  border-radius: 20px;
+  padding: 6px 14px 6px 10px;
+}
+.rank-pill-num {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.rank-1 { color: #fbbf24; }
+.rank-2 { color: #d1d5db; }
+.rank-3 { color: #cd7c2c; }
+.rank-other { color: rgba(255,255,255,.85); }
+.rank-pill-lbl { font-size: 11px; color: rgba(255,255,255,.65); }
+
+/* Form dots */
+.form-dots {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+.form-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.form-dot.W { background: #4ade80; }
+.form-dot.D { background: #fbbf24; }
+.form-dot.L { background: #f87171; }
+
+/* ── W/D/L strip ─────────────────────────────────────────────────── */
+.wdl-strip {
+  display: flex;
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.wdl-col {
+  flex: 1;
+  text-align: center;
+  padding: 14px 8px;
+}
+.wdl-col + .wdl-col {
+  border-left: 1px solid var(--border-color, #e5e7eb);
+}
+.wdl-num {
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.wdl-num.w { color: #16a34a; }
+.wdl-num.d { color: #ca8a04; }
+.wdl-num.l { color: #dc2626; }
+.wdl-lbl {
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-muted, #6b7280);
+  margin-top: 4px;
+}
+.wdl-pct {
+  font-size: 12px;
+  color: var(--text-secondary, #9ca3af);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Generic card ────────────────────────────────────────────────── */
+.profile-card {
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.profile-card-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--text-muted, #6b7280);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── Rank chart ──────────────────────────────────────────────────── */
+#rankChart {
+  width: 100%;
+  display: block;
+  overflow-x: auto;
+}
+.chart-empty {
+  padding: 36px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted, #6b7280);
+}
+
+/* ── Tabs ────────────────────────────────────────────────────────── */
+.profile-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+}
+.profile-tab-btn {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--text-muted, #6b7280);
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+}
+.profile-tab-btn.active {
+  color: #1e6b3a;
+  border-bottom-color: #1e6b3a;
+}
+.profile-tab-panel { display: none; }
+.profile-tab-panel.active { display: block; }
+
+/* ── Match history list ──────────────────────────────────────────── */
+.match-list { list-style: none; padding: 0; margin: 0; }
+.match-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  font-variant-numeric: tabular-nums;
+}
+.match-row:last-child { border-bottom: none; }
+.match-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.match-badge.W { background: #dcfce7; color: #15803d; }
+.match-badge.D { background: #fef9c3; color: #92400e; }
+.match-badge.L { background: #fee2e2; color: #991b1b; }
+.match-date {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-color, #111827);
+  min-width: 0;
+}
+.match-team {
+  font-size: 12px;
+  color: var(--text-muted, #6b7280);
+  white-space: nowrap;
+}
+.match-pts {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary, #6b7280);
+  white-space: nowrap;
+}
+
+/* ── H2H table ───────────────────────────────────────────────────── */
+.h2h-table-wrap { overflow-x: auto; }
+table.h2h-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+table.h2h-table th {
+  padding: 9px 16px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-muted, #6b7280);
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+}
+table.h2h-table td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  color: var(--text-color, #111827);
+}
+table.h2h-table tr:last-child td { border-bottom: none; }
+table.h2h-table tr:hover td { background: var(--hover-bg, #f9fafb); }
+.h2h-win  { color: #16a34a; font-weight: 700; }
+.h2h-loss { color: #dc2626; font-weight: 700; }
+.h2h-bar-wrap { width: 80px; }
+.h2h-bar {
+  height: 4px;
+  background: var(--border-color, #e5e7eb);
+  border-radius: 2px;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.h2h-bar-fill {
+  height: 100%;
+  background: #2d8a4e;
+  border-radius: 2px;
+}
+
+/* ── Empty state ─────────────────────────────────────────────────── */
+.profile-empty {
+  padding: 40px 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted, #6b7280);
+}
+
+/* ── Mobile tweaks ───────────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .profile-hero { gap: 12px; }
+  .profile-hero-stats { gap: 14px; }
+  .wdl-num { font-size: 22px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-wrap">
+
+  {# ── Player selector ─────────────────────────────────────────── #}
+  <form method="get" action="{{ url_for('profile_page') }}" class="profile-selector-row">
+    <label for="playerSelect">Player</label>
+    <select id="playerSelect" name="player_id" onchange="this.form.submit()">
+      {% for p in all_players %}
+      <option value="{{ p.id }}"
+        {% if selected_player and p.id == selected_player.id %}selected{% endif %}>
+        {{ p.name }}
+      </option>
+      {% endfor %}
+    </select>
+  </form>
+
+  {% if selected_player %}
+
+  {# ── Hero strip ───────────────────────────────────────────────── #}
+  {% set initials = selected_player.name.split()|map('first')|join('')|upper %}
+  {% set rk = standings.ppg_rank if standings and standings.ppg_rank else none %}
+  {% set eligible = standings and standings.status == 'Eligible' %}
+
+  <div class="profile-hero">
+    <div class="profile-avatar">{{ initials[:2] }}</div>
+
+    <div class="profile-name-block">
+      <div class="profile-name">{{ selected_player.name }}</div>
+      <div class="profile-status">
+        {% if eligible %}
+          Eligible &middot; Active
+        {% elif mp > 0 %}
+          Ineligible &middot; {{ mp }} game{{ 's' if mp != 1 else '' }} played
+        {% else %}
+          No games recorded
+        {% endif %}
+      </div>
+    </div>
+
+    {# Rank pill #}
+    <div class="rank-pill">
+      {% if rk %}
+        <div class="rank-pill-num rank-{{ rk if rk <= 3 else 'other' }}">#{{ rk }}</div>
+      {% else %}
+        <div class="rank-pill-num rank-other">—</div>
+      {% endif %}
+      <div class="rank-pill-lbl">Rank</div>
+    </div>
+
+    {# Stat row #}
+    <div class="profile-hero-stats">
+      <div class="profile-hero-stat">
+        <div class="profile-hero-stat-val">{{ "%.2f"|format(ppg) }}</div>
+        <div class="profile-hero-stat-lbl">PPG</div>
+      </div>
+      <div class="profile-hero-stat">
+        <div class="profile-hero-stat-val">{{ mp }}</div>
+        <div class="profile-hero-stat-lbl">Played</div>
+      </div>
+      <div class="profile-hero-stat">
+        <div class="profile-hero-stat-val">
+          <span class="form-dots">
+            {% for m in matches[:5] %}
+              <span class="form-dot {{ m.result }}" title="{{ m.result }}"></span>
+            {% endfor %}
+          </span>
+        </div>
+        <div class="profile-hero-stat-lbl">Form</div>
+      </div>
+    </div>
+  </div>
+
+  {# ── W / D / L strip ─────────────────────────────────────────── #}
+  <div class="wdl-strip">
+    <div class="wdl-col">
+      <div class="wdl-num w">{{ wins }}</div>
+      <div class="wdl-lbl">Wins</div>
+      <div class="wdl-pct">{{ ((wins / mp * 100)|round(0)|int) if mp else 0 }}%</div>
+    </div>
+    <div class="wdl-col">
+      <div class="wdl-num d">{{ draws }}</div>
+      <div class="wdl-lbl">Draws</div>
+      <div class="wdl-pct">{{ ((draws / mp * 100)|round(0)|int) if mp else 0 }}%</div>
+    </div>
+    <div class="wdl-col">
+      <div class="wdl-num l">{{ losses }}</div>
+      <div class="wdl-lbl">Losses</div>
+      <div class="wdl-pct">{{ ((losses / mp * 100)|round(0)|int) if mp else 0 }}%</div>
+    </div>
+  </div>
+
+  {# ── Rank progression chart ───────────────────────────────────── #}
+  <div class="profile-card">
+    <div class="profile-card-head">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>
+      Rank Progression
+    </div>
+    {% if rank_history|length >= 2 %}
+      <div style="padding:14px 16px;overflow-x:auto">
+        <svg id="rankChartSvg" viewBox="0 0 540 110" style="width:100%;min-width:260px;display:block"></svg>
+      </div>
+    {% else %}
+      <div class="chart-empty">
+        Not enough rank history yet — chart appears after the second recorded match.
+      </div>
+    {% endif %}
+  </div>
+
+  {# ── Tabbed section: History / H2H ───────────────────────────── #}
+  <div class="profile-card">
+    <div class="profile-tabs">
+      <button class="profile-tab-btn active" onclick="switchTab(this,'tab-history')">Match History</button>
+      <button class="profile-tab-btn" onclick="switchTab(this,'tab-h2h')">Head to Head</button>
+    </div>
+
+    {# Match history #}
+    <div id="tab-history" class="profile-tab-panel active">
+      {% if matches %}
+        <ul class="match-list">
+          {% for m in matches %}
+          <li class="match-row">
+            <div class="match-badge {{ m.result }}">{{ m.result }}</div>
+            <div class="match-date">{{ m.match_date }}</div>
+            {% if m.team_name %}
+              <div class="match-team">{{ m.team_name }}</div>
+            {% endif %}
+            <div class="match-pts">{{ m.points }} pt{{ 's' if m.points != 1 else '' }}</div>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="profile-empty">No matches recorded yet.</div>
+      {% endif %}
+    </div>
+
+    {# Head to head #}
+    <div id="tab-h2h" class="profile-tab-panel">
+      {% if h2h %}
+        <div class="h2h-table-wrap">
+          <table class="h2h-table">
+            <thead>
+              <tr>
+                <th>Opponent</th>
+                <th>GP</th>
+                <th>W</th>
+                <th>D</th>
+                <th>L</th>
+                <th>Win %</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in h2h %}
+              {% set wr = ((row.wins / row.gp * 100)|round(0)|int) if row.gp else 0 %}
+              <tr>
+                <td style="font-weight:500">{{ row.opp_name }}</td>
+                <td>{{ row.gp }}</td>
+                <td class="h2h-win">{{ row.wins }}</td>
+                <td style="color:#ca8a04;font-weight:600">{{ row.draws }}</td>
+                <td class="h2h-loss">{{ row.losses }}</td>
+                <td class="h2h-bar-wrap">
+                  {{ wr }}%
+                  <div class="h2h-bar">
+                    <div class="h2h-bar-fill" style="width:{{ wr }}%"></div>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="profile-empty">
+          No head-to-head data yet — games must be locked to generate this.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% else %}
+  <div class="profile-empty">No players found for this league.</div>
+  {% endif %}
+
+</div>
+
+<script>
+/* ── Tab switching ───────────────────────────────────────────────── */
+function switchTab(btn, panelId) {
+  btn.closest('.profile-card').querySelectorAll('.profile-tab-btn')
+     .forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  btn.closest('.profile-card').querySelectorAll('.profile-tab-panel')
+     .forEach(p => p.classList.remove('active'));
+  document.getElementById(panelId).classList.add('active');
+}
+
+/* ── Rank progression chart ──────────────────────────────────────── */
+(function () {
+  const svg = document.getElementById('rankChartSvg');
+  if (!svg) return;
+
+  const history = {{ rank_history | tojson }};
+  if (!history || history.length < 2) return;
+
+  const W = 540, H = 110, PL = 32, PR = 16, PT = 12, PB = 24;
+  const iw = W - PL - PR, ih = H - PT - PB;
+  const ranks = history.map(h => h.ppg_rank);
+  const maxR  = Math.max(...ranks, 5);
+  const n     = history.length;
+
+  const xOf = i => PL + (i / (n - 1)) * iw;
+  const yOf = r => PT + ((r - 1) / (maxR - 1)) * ih;
+
+  let gridHTML = '';
+  for (let r = 1; r <= maxR; r++) {
+    const y = yOf(r).toFixed(1);
+    gridHTML += `<line x1="${PL}" y1="${y}" x2="${W - PR}" y2="${y}"
+                       stroke="var(--border-color,#e5e7eb)" stroke-width="1"/>`;
+    gridHTML += `<text x="${PL - 5}" y="${parseFloat(y) + 4}" font-size="9"
+                       text-anchor="end" fill="var(--text-muted,#6b7280)">${r}</text>`;
+  }
+
+  let pathD = '';
+  history.forEach((h, i) => {
+    pathD += (i === 0 ? 'M' : 'L') + xOf(i).toFixed(1) + ' ' + yOf(h.ppg_rank).toFixed(1) + ' ';
+  });
+
+  const areaD = pathD
+    + `L${xOf(n-1).toFixed(1)} ${(H - PB).toFixed(1)} `
+    + `L${PL} ${(H - PB).toFixed(1)} Z`;
+
+  let dots = '';
+  history.forEach((h, i) => {
+    dots += `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(h.ppg_rank).toFixed(1)}"
+              r="3.5" fill="#1e6b3a" stroke="var(--card-bg,#fff)" stroke-width="2"/>`;
+  });
+
+  // Date labels: first, midpoint, last
+  let labels = '';
+  [0, Math.floor(n / 2), n - 1].forEach(i => {
+    if (i < n) {
+      const raw = history[i].match_date;          // "2026-10-05"
+      const parts = raw.split('-');
+      const months = ['Jan','Feb','Mar','Apr','May','Jun',
+                      'Jul','Aug','Sep','Oct','Nov','Dec'];
+      const label = parseInt(parts[2]) + ' ' + months[parseInt(parts[1]) - 1];
+      labels += `<text x="${xOf(i).toFixed(1)}" y="${H - PB + 15}"
+                       font-size="9" text-anchor="middle"
+                       fill="var(--text-muted,#6b7280)">${label}</text>`;
+    }
+  });
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"   stop-color="#1e6b3a" stop-opacity=".18"/>
+        <stop offset="100%" stop-color="#1e6b3a" stop-opacity=".02"/>
+      </linearGradient>
+    </defs>
+    ${gridHTML}
+    <path d="${areaD}" fill="url(#areaGrad)"/>
+    <path d="${pathD}" fill="none" stroke="#1e6b3a" stroke-width="2.5"
+          stroke-linejoin="round" stroke-linecap="round"/>
+    ${dots}
+    ${labels}`;
+})();
+</script>
+{% endblock %}

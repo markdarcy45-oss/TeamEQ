@@ -581,7 +581,7 @@ def api_players_upsert():
 
 
 # =================================================================
-# 3. TEAM GENERATION & MATCH MANAGEMENT
+# 3. TEAMS & RESULTS
 # =================================================================
 
 @app.route("/get_last_team_names")
@@ -800,11 +800,6 @@ def unlock_teams():
     return jsonify({"ok": True})
 
 
-# =================================================================
-# 4. RESULTS & STANDINGS
-# =================================================================
-
-
 @app.route("/get_locked_teams")
 @login_required
 def get_locked_teams():
@@ -942,6 +937,10 @@ def results_page():
         return redirect(url_for("players_page_render"))
 
     return render_template("results_page.html")
+
+# =================================================================
+# 4. History
+# =================================================================
     
 @app.route('/history')
 @login_required
@@ -1162,6 +1161,185 @@ def history_page():
         games=games,
     )
 
+
+# =================================================================
+# 5. PLAYER PROFILE
+# =================================================================
+
+@app.route("/profile")
+@login_required
+def profile_page():
+    game_id = session.get("active_game_id")
+    if not game_id:
+        return redirect(url_for("players_page_render"))
+
+    player_id = request.args.get("player_id", type=int)
+
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+
+        # 1. Roster dropdown — active players only
+        cur.execute("""
+            SELECT id, name FROM players
+            WHERE game_id = %s AND active = 1
+            ORDER BY LOWER(name)
+        """, (game_id,))
+        all_players = cur.fetchall()
+
+        if not all_players:
+            return render_template("profile.html",
+                all_players=[], selected_player=None,
+                game_name="League", matches=[], rank_history=[],
+                h2h=[], wins=0, draws=0, losses=0, mp=0, ppg=0.0,
+                standings=None)
+
+        # Default to first player alphabetically if none chosen
+        if not player_id or not any(p["id"] == player_id for p in all_players):
+            player_id = all_players[0]["id"]
+
+        selected_player = next(p for p in all_players if p["id"] == player_id)
+
+        # 2. PPG standings row — rank, status (view may return no row if
+        #    the player has zero results yet; handle gracefully)
+        cur.execute("""
+            SELECT ppg_rank, status, ppg
+            FROM ppg_standings
+            WHERE game_id = %s AND player_id = %s
+        """, (game_id, player_id))
+        standings = cur.fetchone()   # None → ineligible / no data
+
+        # 3. Full match history, most-recent first.
+        #    LEFT JOIN locked_teams so games without locked teams still appear.
+        cur.execute("""
+            SELECT
+                r.match_date,
+                r.points,
+                CASE r.points
+                    WHEN 3 THEN 'W'
+                    WHEN 1 THEN 'D'
+                    WHEN 0 THEN 'L'
+                END AS result,
+                lt.team_name
+            FROM results r
+            LEFT JOIN locked_teams lt
+                ON r.player_id = lt.player_id
+               AND r.match_date = lt.date
+            WHERE r.player_id = %s
+              AND r.game_id   = %s
+              AND r.points IS NOT NULL
+            ORDER BY r.match_date DESC
+        """, (player_id, game_id))
+        matches = cur.fetchall()
+
+        # Derived totals (compute from results rather than trusting the view
+        # so ineligible players still show accurate numbers)
+        wins   = sum(1 for m in matches if m["result"] == "W")
+        draws  = sum(1 for m in matches if m["result"] == "D")
+        losses = sum(1 for m in matches if m["result"] == "L")
+        mp     = len(matches)
+        total_pts = sum(m["points"] for m in matches)
+        ppg    = round(total_pts / mp, 2) if mp > 0 else 0.0
+
+        # 4. Rank history for the progression chart.
+        #    Cast to text so Jinja tojson serialises cleanly.
+        cur.execute("""
+            SELECT match_date::text AS match_date, ppg_rank
+            FROM rank_history
+            WHERE player_id = %s AND game_id = %s
+            ORDER BY match_date ASC
+        """, (player_id, game_id))
+        rank_history = cur.fetchall()
+
+        # 5. Head-to-head record — only counts games where this player faced
+        #    each opponent on the opposing team (locked_teams based).
+        #    Wins/losses are determined by team points aggregated from results.
+        cur.execute("""
+            WITH target_slots AS (
+                -- Every date + team this player appeared on
+                SELECT date, team_name
+                FROM locked_teams
+                WHERE player_id = %s AND game_id = %s
+            ),
+            opponents AS (
+                -- All opposing players on those dates
+                SELECT lt.date,
+                       p.name        AS opp_name,
+                       lt.team_name  AS opp_team
+                FROM locked_teams lt
+                JOIN players p ON lt.player_id = p.id
+                JOIN target_slots ts
+                    ON lt.date = ts.date
+                   AND lt.team_name != ts.team_name
+                WHERE lt.game_id = %s
+                  AND lt.player_id != %s
+            ),
+            team_pts AS (
+                -- Aggregate points per team per date to find the winner
+                SELECT lt.date, lt.team_name, SUM(r.points) AS pts
+                FROM locked_teams lt
+                JOIN results r
+                    ON lt.player_id = r.player_id
+                   AND lt.date = r.match_date
+                WHERE lt.game_id = %s
+                GROUP BY lt.date, lt.team_name
+            )
+            SELECT
+                o.opp_name,
+                COUNT(*)                                                                AS gp,
+                SUM(CASE WHEN tp_t.pts >  tp_o.pts THEN 1 ELSE 0 END)                 AS wins,
+                SUM(CASE WHEN tp_t.pts <  tp_o.pts THEN 1 ELSE 0 END)                 AS losses,
+                SUM(CASE WHEN tp_t.pts IS NULL
+                          OR tp_t.pts =  tp_o.pts THEN 1 ELSE 0 END)                   AS draws
+            FROM opponents o
+            JOIN target_slots ts ON o.date = ts.date
+            LEFT JOIN team_pts tp_t
+                ON o.date = tp_t.date AND ts.team_name  = tp_t.team_name
+            LEFT JOIN team_pts tp_o
+                ON o.date = tp_o.date AND o.opp_team = tp_o.team_name
+            GROUP BY o.opp_name
+            ORDER BY gp DESC, wins DESC
+        """, (player_id, game_id,   # target_slots
+              game_id, player_id,   # opponents filter
+              game_id))             # team_pts
+
+        h2h = cur.fetchall()
+
+        # Game name for the page header
+        cur.execute("SELECT name FROM game_names WHERE id = %s", (game_id,))
+        game_row = cur.fetchone()
+        game_name = game_row["name"] if game_row else "League"
+
+        return render_template("profile.html",
+            all_players=all_players,
+            selected_player=selected_player,
+            standings=standings,
+            matches=matches,
+            rank_history=rank_history,
+            h2h=h2h,
+            wins=wins,
+            draws=draws,
+            losses=losses,
+            mp=mp,
+            ppg=ppg,
+            game_name=game_name,
+        )
+
+    except Exception as e:
+        app.logger.error(f"Profile page error: {e}")
+        import traceback
+        traceback.print_exc()
+        return render_template("profile.html",
+            all_players=[], selected_player=None,
+            game_name="League", matches=[], rank_history=[],
+            h2h=[], wins=0, draws=0, losses=0, mp=0, ppg=0.0,
+            standings=None)
+    finally:
+        conn.close()
+
+# =================================================================
+# 6. Statistics
+# =================================================================
 
 @app.route("/statistics")
 @login_required
