@@ -1473,58 +1473,63 @@ def statistics_page():
         )
         recent_matches = cur.fetchall() or []
 
-        # 6. LONGEST GAME STREAK (WITH TIE HANDLING)
+        # 6. LONGEST ATTENDANCE STREAK (CONSECUTIVE GAME WEEKS, WITH TIE HANDLING)
+        #    A "game week" is every distinct match_date recorded for this league.
+        #    A player's streak is the longest unbroken run of game weeks they
+        #    played in; missing a single week resets it.
         try:
-            # Get max streak first
             cur.execute(
                 """
-                SELECT MAX(streak) as max_streak
-                FROM (
-                    SELECT COUNT(DISTINCT r.match_date) as streak
+                WITH game_weeks AS (
+                    -- Number every league game week 1..N in date order
+                    SELECT match_date,
+                           DENSE_RANK() OVER (ORDER BY match_date) AS wk
+                    FROM (
+                        SELECT DISTINCT match_date
+                        FROM results
+                        WHERE game_id = %s AND points IS NOT NULL
+                    ) d
+                ),
+                player_weeks AS (
+                    -- Which game weeks each eligible player appeared in
+                    SELECT DISTINCT p.id AS player_id, p.name, gw.wk
                     FROM players p
                     JOIN results r ON p.id = r.player_id
+                    JOIN game_weeks gw ON gw.match_date = r.match_date
                     JOIN ppg_standings ps ON p.id = ps.player_id
                         AND p.game_id = ps.game_id
-                    WHERE p.game_id = %s 
+                    WHERE p.game_id = %s
+                        AND r.game_id = %s
                         AND r.points IS NOT NULL
                         AND ps.status = 'Eligible'
-                    GROUP BY p.id
-                ) x
-                """,
-                (game_id,),
-            )
-            max_row = cur.fetchone()
-            max_streak = max_row["max_streak"] if max_row else 0
-
-            # Get all players with max streak
-            if max_streak > 0:
-                cur.execute(
-                    """
-                    SELECT p.name, COUNT(DISTINCT r.match_date) as streak
-                    FROM players p
-                    JOIN results r ON p.id = r.player_id
-                    JOIN ppg_standings ps ON p.id = ps.player_id
-                        AND p.game_id = ps.game_id
-                    WHERE p.game_id = %s 
-                        AND r.points IS NOT NULL
-                        AND ps.status = 'Eligible'
-                    GROUP BY p.id, p.name
-                    HAVING COUNT(DISTINCT r.match_date) = %s
-                    ORDER BY p.name
-                    """,
-                    (game_id, max_streak),
+                ),
+                numbered AS (
+                    SELECT player_id, name, wk,
+                           ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY wk) AS rn
+                    FROM player_weeks
+                ),
+                runs AS (
+                    -- wk - rn is constant inside an unbroken run of weeks
+                    SELECT player_id, name, COUNT(*) AS streak
+                    FROM numbered
+                    GROUP BY player_id, name, (wk - rn)
                 )
-
-                tied_players = cur.fetchall()
-                if tied_players:
-                    if len(tied_players) > 1:
-                        names = " & ".join([p["name"] for p in tied_players])
-                        longest_game_streak = {"player": names, "streak": max_streak}
-                    else:
-                        longest_game_streak = {
-                            "player": tied_players[0]["name"],
-                            "streak": max_streak,
-                        }
+                SELECT name, MAX(streak) AS streak
+                FROM runs
+                GROUP BY player_id, name
+                ORDER BY streak DESC, name
+                """,
+                (game_id, game_id, game_id),
+            )
+            streak_rows = cur.fetchall()
+            if streak_rows:
+                max_streak = streak_rows[0]["streak"]
+                tied_players = [r["name"] for r in streak_rows if r["streak"] == max_streak]
+                if max_streak and max_streak > 0:
+                    longest_game_streak = {
+                        "player": " & ".join(tied_players),
+                        "streak": max_streak,
+                    }
         except Exception as e:
             app.logger.error(f"Game streak query error: {e}")
 
